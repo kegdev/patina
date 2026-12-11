@@ -60,7 +60,11 @@ Other env vars:
 
 ## Map layer
 
-A small `MapProvider` interface (render map, render markers, handle tap, fit bounds). v1 implements it with Leaflet. A Google Maps provider can be added later behind a `VITE_GOOGLE_MAPS_KEY` setting. The rest of the app never imports Leaflet directly.
+A small `MapProvider` interface (render map, render markers, handle tap, fit bounds). v1 implements it with Leaflet. A Google Maps display provider could be added later. The rest of the app never imports Leaflet directly.
+
+## Search
+
+Place and address search uses Google Places API (New) autocomplete and the Geocoding API, with the browser key `VITE_GOOGLE_MAPS_API_KEY`. It sits behind a small `Geocoder` interface. Search needs a connection. GPS and pin drop work offline.
 
 ## Map handoff
 
@@ -77,12 +81,12 @@ Firebase Auth with the Google provider. Sign-in is `signInWithPopup`, with `sign
 
 ## Routing on GitHub Pages
 
-GitHub Pages has no SPA fallback. The deploy workflow copies `index.html` to `404.html`, so deep links to client routes still load the app. (Alternatively, use `HashRouter`. Decide in phase 0.)
+GitHub Pages has no SPA fallback. The deploy workflow copies `index.html` to `404.html`, so deep links to client routes still load the app. Patina uses `BrowserRouter` with that copy.
 
 ## Deployment
 
 Same shape as Hearth's `deploy.yml`:
-- Triggers on push to `main`, ignoring doc-only changes (`docs/**`, `*.md`).
+- Manual trigger (`workflow_dispatch`) only until v1 launch. At launch it triggers on push to `main`, ignoring doc-only changes (`docs/**`, `*.md`).
 - Builds with Firebase config from GitHub repo secrets or variables.
 - Publishes to GitHub Pages.
 - Firebase web config values are not secret (access is controlled by security rules), but keeping them out of git lets forks use their own.

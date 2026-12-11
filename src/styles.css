@@ -36,3 +36,96 @@ code {
 a {
   color: var(--teal);
 }
+
+.center {
+  text-align: center;
+  padding-top: 20vh;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.muted {
+  color: #6b7473;
+}
+
+.error {
+  color: #a3361f;
+}
+
+.placeholder {
+  border: 1px dashed var(--teal);
+  border-radius: 8px;
+  padding: 2rem 1rem;
+  text-align: center;
+  color: #6b7473;
+}
+
+input,
+select,
+button {
+  font: inherit;
+  min-height: 44px;
+  border-radius: 8px;
+}
+
+input,
+select {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #c9c2b4;
+  background: #fff;
+}
+
+button {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--teal);
+  background: #fff;
+  color: var(--teal);
+  cursor: pointer;
+}
+
+button.primary {
+  background: var(--teal);
+  color: #fff;
+}
+
+button.link {
+  border: none;
+  background: none;
+  padding: 0.5rem;
+  text-decoration: underline;
+}
+
+button.danger {
+  color: #a3361f;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.members {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.members li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+  border-bottom: 1px solid #e4ddcf;
+  word-break: break-all;
+}

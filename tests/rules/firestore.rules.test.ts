@@ -1,0 +1,179 @@
+import { readFileSync } from 'node:fs';
+import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+import {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+  type RulesTestEnvironment,
+} from '@firebase/rules-unit-testing';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+  type Firestore,
+} from 'firebase/firestore';
+
+let env: RulesTestEnvironment;
+
+const KEVIN = { uid: 'kevin', email: 'kevin@example.com' };
+const SAM = { uid: 'sam', email: 'sam@example.com' };
+const EVE = { uid: 'eve', email: 'eve@example.com' };
+
+function as(user: { uid: string; email: string }, verified = true): Firestore {
+  return env
+    .authenticatedContext(user.uid, { email: user.email, email_verified: verified })
+    .firestore() as unknown as Firestore;
+}
+
+const newSpace = (ownerUid = KEVIN.uid, memberEmails = [KEVIN.email]) => ({
+  name: 'Our finds',
+  ownerUid,
+  memberEmails,
+  createdAt: serverTimestamp(),
+  updatedAt: serverTimestamp(),
+});
+
+/** Seeds a space owned by Kevin with Sam as a member, bypassing rules. */
+async function seedSpace() {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore() as unknown as Firestore;
+    await setDoc(doc(db, 'spaces/s1'), {
+      name: 'Our finds',
+      ownerUid: KEVIN.uid,
+      memberEmails: [KEVIN.email, SAM.email],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    await setDoc(doc(db, 'spaces/s1/spots/p1'), { name: 'Barn', createdBy: KEVIN.uid });
+  });
+}
+
+beforeAll(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'demo-patina',
+    firestore: { rules: readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: 8080 },
+  });
+});
+afterAll(() => env.cleanup());
+beforeEach(() => env.clearFirestore());
+
+describe('creating a space', () => {
+  it('allows a signed-in user to create a space they own and belong to', async () => {
+    await assertSucceeds(setDoc(doc(as(KEVIN), 'spaces/a'), newSpace()));
+  });
+
+  it('rejects unauthenticated users', async () => {
+    const db = env.unauthenticatedContext().firestore() as unknown as Firestore;
+    await assertFails(setDoc(doc(db, 'spaces/a'), newSpace()));
+  });
+
+  it('rejects unverified emails', async () => {
+    await assertFails(setDoc(doc(as(KEVIN, false), 'spaces/a'), newSpace()));
+  });
+
+  it('rejects a space owned by someone else', async () => {
+    await assertFails(setDoc(doc(as(KEVIN), 'spaces/a'), newSpace(SAM.uid)));
+  });
+
+  it('rejects a space the creator is not a member of', async () => {
+    await assertFails(setDoc(doc(as(KEVIN), 'spaces/a'), newSpace(KEVIN.uid, [SAM.email])));
+  });
+
+  it('rejects unknown fields and bad names', async () => {
+    await assertFails(setDoc(doc(as(KEVIN), 'spaces/a'), { ...newSpace(), extra: true }));
+    await assertFails(setDoc(doc(as(KEVIN), 'spaces/b'), { ...newSpace(), name: '' }));
+    await assertFails(setDoc(doc(as(KEVIN), 'spaces/c'), { ...newSpace(), name: 'x'.repeat(81) }));
+  });
+
+  it('rejects more than 20 members', async () => {
+    const many = [KEVIN.email, ...Array.from({ length: 20 }, (_, i) => `u${i}@x.com`)];
+    await assertFails(setDoc(doc(as(KEVIN), 'spaces/a'), newSpace(KEVIN.uid, many)));
+  });
+});
+
+describe('reading spaces', () => {
+  beforeEach(seedSpace);
+
+  it('lets members read and query their spaces', async () => {
+    await assertSucceeds(getDoc(doc(as(SAM), 'spaces/s1')));
+    await assertSucceeds(
+      getDocs(query(collection(as(SAM), 'spaces'), where('memberEmails', 'array-contains', SAM.email))),
+    );
+  });
+
+  it('blocks non-members', async () => {
+    await assertFails(getDoc(doc(as(EVE), 'spaces/s1')));
+    await assertFails(getDocs(collection(as(EVE), 'spaces')));
+  });
+
+  it('matches email case-insensitively', async () => {
+    await assertSucceeds(getDoc(doc(as({ uid: 'sam', email: 'Sam@Example.com' }), 'spaces/s1')));
+  });
+});
+
+describe('changing a space', () => {
+  beforeEach(seedSpace);
+
+  it('lets the owner rename and add members', async () => {
+    await assertSucceeds(
+      updateDoc(doc(as(KEVIN), 'spaces/s1'), {
+        name: 'Renamed',
+        memberEmails: [KEVIN.email, SAM.email, EVE.email],
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  });
+
+  it('blocks a non-owner member from changing members', async () => {
+    await assertFails(
+      updateDoc(doc(as(SAM), 'spaces/s1'), {
+        memberEmails: [KEVIN.email, SAM.email, EVE.email],
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  });
+
+  it('blocks the owner from transferring ownership or removing themselves', async () => {
+    await assertFails(updateDoc(doc(as(KEVIN), 'spaces/s1'), { ownerUid: SAM.uid, updatedAt: serverTimestamp() }));
+    await assertFails(
+      updateDoc(doc(as(KEVIN), 'spaces/s1'), { memberEmails: [SAM.email], updatedAt: serverTimestamp() }),
+    );
+  });
+
+  it('only lets the owner delete', async () => {
+    await assertFails(deleteDoc(doc(as(SAM), 'spaces/s1')));
+    await assertSucceeds(deleteDoc(doc(as(KEVIN), 'spaces/s1')));
+  });
+});
+
+describe('spots', () => {
+  beforeEach(seedSpace);
+
+  it('lets any member read and create spots', async () => {
+    await assertSucceeds(getDoc(doc(as(SAM), 'spaces/s1/spots/p1')));
+    await assertSucceeds(setDoc(doc(as(SAM), 'spaces/s1/spots/p2'), { name: 'Mall', createdBy: SAM.uid }));
+  });
+
+  it('blocks non-members', async () => {
+    await assertFails(getDoc(doc(as(EVE), 'spaces/s1/spots/p1')));
+    await assertFails(setDoc(doc(as(EVE), 'spaces/s1/spots/p2'), { name: 'x', createdBy: EVE.uid }));
+  });
+
+  it('rejects a spot attributed to someone else', async () => {
+    await assertFails(setDoc(doc(as(SAM), 'spaces/s1/spots/p2'), { name: 'x', createdBy: KEVIN.uid }));
+  });
+
+  it('cuts off a removed member', async () => {
+    await assertSucceeds(
+      updateDoc(doc(as(KEVIN), 'spaces/s1'), { memberEmails: [KEVIN.email], updatedAt: serverTimestamp() }),
+    );
+    await assertFails(getDoc(doc(as(SAM), 'spaces/s1/spots/p1')));
+  });
+});

@@ -1,15 +1,44 @@
-import { configResult } from './config/env';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { configResult, type AppConfig } from './config/env';
 import { NotConfigured } from './components/NotConfigured';
+import { getFirebase } from './services/firebase';
+import { AuthProvider, useAuth } from './auth/AuthContext';
+import { SpacesProvider } from './spaces/SpacesContext';
+import { SignInPage } from './pages/SignInPage';
+import { HomePage } from './pages/HomePage';
+import { SpaceSettingsPage } from './pages/SpaceSettingsPage';
+import type { Firestore } from 'firebase/firestore';
 
 export function App() {
   if (!configResult.ok) {
     return <NotConfigured missing={configResult.missing} />;
   }
+  return <ConfiguredApp config={configResult.config} />;
+}
+
+function ConfiguredApp({ config }: { config: AppConfig }) {
+  const { auth, db } = getFirebase(config.firebase);
+  return (
+    <AuthProvider auth={auth}>
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
+        <Gate db={db} />
+      </BrowserRouter>
+    </AuthProvider>
+  );
+}
+
+function Gate({ db }: { db: Firestore }) {
+  const { state } = useAuth();
+  if (state.status === 'loading') return <main className="screen center">Loading...</main>;
+  if (state.status === 'signedOut') return <SignInPage />;
 
   return (
-    <main className="screen">
-      <h1>Patina</h1>
-      <p>Setup is complete. The map and spots arrive in the next phases.</p>
-    </main>
+    <SpacesProvider db={db} email={state.email}>
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/spaces/:spaceId" element={<SpaceSettingsPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </SpacesProvider>
   );
 }

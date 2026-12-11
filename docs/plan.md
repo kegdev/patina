@@ -12,7 +12,7 @@
 
 - Route planning or multi-stop trips. Navigation is handed to the user's maps app.
 - Public sharing or social features.
-- A paid Google Maps dependency. Google Maps is an optional provider later.
+- Google Maps as the map display. Google is used for search only (see [decisions.md](decisions.md), #7).
 - Firebase Storage. It needs the paid Blaze plan, so photos go in Firestore (see [decisions.md](decisions.md)).
 
 ## Core features (v1)
@@ -31,9 +31,9 @@
 
 | Phase | Outcome |
 |---|---|
-| 0. Scaffold | Vite, React and TypeScript app with PWA config, env handling, CI deploy to GitHub Pages, and a placeholder page live |
+| 0. Scaffold | Vite, React and TypeScript app with PWA config, env handling, and a manual-only GitHub Pages workflow. Nothing goes live until v1 is done |
 | 1. Auth and spaces | Google sign-in, create a space, add members by email, Firestore rules |
-| 2. Map and spots | Leaflet map, add, edit and delete spots, geolocation, open-in-maps buttons |
+| 2. Map and spots | Leaflet map, add, edit and delete spots, geolocation, Google place and address search, open-in-maps buttons |
 | 3. Tags and search | Tag input, filters, list view, text search |
 | 4. Photos | Capture, compress, store, view and delete photos on a spot |
 | 5. Offline polish | Verify offline reads and writes, tile caching, install prompt, update prompt, sync status indicator |
@@ -42,7 +42,4 @@
 ## Open questions
 
 - **Mobile sign-in flow:** Popup vs redirect sign-in on iOS Safari and installed PWAs. Test early in phase 1.
-- **Address search:** Nominatim (OSM geocoder) has strict usage limits. Decide whether v1 uses it for occasional lookups only, or skips address search and relies on pin drop and GPS.
-- **License:** Pick one for the public repo (MIT is the likely choice).
-- **Domain:** A custom domain like `patina.keg.dev`, or the default `github.io` path. The build supports both.
-- **Git setup:** The repo name and GitHub remote are not created yet.
+- **Initial bundle size:** Phase 1 is at about 270 KB gzipped, mostly the Firebase SDK. Revisit against the 250 KB target once the map is in.

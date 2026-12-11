@@ -4,21 +4,35 @@ Status: outline. Fill in exact commands and screenshots during phase 6, after te
 
 ## Prerequisites
 
-- Node.js 18 or newer
+- Node.js 22 or newer
 - A Google account
 - A GitHub account (for Pages hosting)
+- Java 21 or newer, only to run the Firestore rules tests (`npm run test:rules`)
 
 ## 1. Create a Firebase project
 
 1. In the [Firebase console](https://console.firebase.google.com), create a project. Stay on the free **Spark** plan.
 2. Add a **Web app** and copy its config values.
 3. **Authentication:** enable the **Google** sign-in provider.
-4. **Firestore:** create a database in production mode, then publish the rules from [security.md](security.md).
-5. **Authorized domains:** under Authentication settings, add your deployed domain (for example `youruser.github.io` or your custom domain). `localhost` is there by default.
+4. **Firestore:** create a database in production mode. You deploy the rules from the CLI in step 3 of the local setup.
+5. **Authorized domains:** under Authentication settings, add your deployed domain (for example `youruser.github.io` or your custom domain). `localhost` is there by default. You can wait until you deploy.
 
 Do not enable Cloud Storage. Patina does not use it.
 
-## 2. Configure locally
+## 2. Create a Google Maps Platform key
+
+Patina uses Google for place and address search. The map itself is OpenStreetMap.
+
+1. In the [Google Cloud console](https://console.cloud.google.com), create a **separate project** (for example `patina-maps`). Do not use the Firebase project. Linking billing to it can move Firebase off the Spark plan.
+2. Under **Billing**, link a billing account. Light personal use stays inside the free monthly caps.
+3. Under **APIs & Services > Library**, enable **Places API (New)** and **Geocoding API**.
+4. Under **APIs & Services > Credentials**, create an **API key**.
+5. Restrict the key:
+   - **Application restrictions:** Websites. Add `http://localhost:5173/*` now, and your deployed origin (for example `https://patina.example.com/*`) at launch.
+   - **API restrictions:** only Places API (New) and Geocoding API.
+6. Under **Billing > Budgets & alerts**, add a small budget with email alerts. On each API's **Quotas** page, lower the daily request limit (for example 500).
+
+## 3. Configure locally
 
 ```
 git clone <your fork>
@@ -36,6 +50,7 @@ VITE_FIREBASE_PROJECT_ID=
 VITE_FIREBASE_STORAGE_BUCKET=
 VITE_FIREBASE_MESSAGING_SENDER_ID=
 VITE_FIREBASE_APP_ID=
+VITE_GOOGLE_MAPS_API_KEY=
 ```
 
 Optional:
@@ -46,16 +61,38 @@ VITE_TILE_URL=              # custom tile server
 VITE_TILE_ATTRIBUTION=
 ```
 
+Deploy the Firestore rules with the Firebase CLI (installed as a dev dependency):
+
+```
+npx firebase login
+npx firebase use --add          # pick your Firebase project, alias "default"
+npm run rules:deploy
+```
+
+`firebase use --add` writes `.firebaserc`, which is git-ignored so each fork keeps its own project.
+
 Run `npm run dev`.
 
-## 3. Deploy to GitHub Pages
+To run the rules tests against the local emulator (needs Java 21+): `npm run test:rules`.
+
+## 4. Deploy to GitHub Pages
 
 1. In the repo settings, set Pages source to **GitHub Actions**.
-2. Add the `VITE_FIREBASE_*` values as repository secrets or variables.
-3. Push to `main`. The workflow builds and publishes.
-4. If you use a custom domain, add a `CNAME` file in `public/` and configure DNS.
+2. Add the `VITE_FIREBASE_*` and `VITE_GOOGLE_MAPS_API_KEY` values as repository **variables** (Settings > Secrets and variables > Actions > Variables).
+3. Run the **Deploy to GitHub Pages** workflow from the Actions tab. It is manual-only by default.
+4. If you use a custom domain, configure DNS, add the domain under Settings > Pages, and add a `CNAME` step or file (see the launch checklist).
 
-## 4. First use
+## Launch checklist (patina.keg.dev)
+
+Held until v1 is done. The DNS CNAME `patina` → `kegdev.github.io` is already in place.
+
+1. Enable Pages with the **GitHub Actions** source and set the custom domain to `patina.keg.dev`. Turn on **Enforce HTTPS** once the certificate is issued.
+2. Add `patina.keg.dev` to Firebase **Authentication > Settings > Authorized domains**.
+3. Add `https://patina.keg.dev/*` to the Google key's website restrictions.
+4. Add the env values as repository variables.
+5. In `.github/workflows/deploy.yml`, add a push trigger on `main` (ignoring `docs/**` and `*.md`) and a step that writes `patina.keg.dev` to `dist/CNAME`.
+
+## 5. First use
 
 1. Sign in with Google.
 2. Create a space.

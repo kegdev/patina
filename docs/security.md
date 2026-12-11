@@ -10,9 +10,11 @@
 
 Anyone can sign in with Google, but without membership in a space they can read nothing.
 
-## Draft Firestore rules
+## Firestore rules
 
-Starting point. Review and test with the Firebase emulator in phase 1.
+The live rules are in [`firestore.rules`](../firestore.rules) and tested in `tests/rules/` (`npm run test:rules`). Phase 1 added validation for spaces: allowed keys only, a name of 1 to 80 characters, at most 20 members, and server timestamps. It also stops the owner from transferring ownership or removing their own email.
+
+The original draft follows for reference.
 
 ```
 rules_version = '2';
@@ -64,11 +66,12 @@ service cloud.firestore {
 Notes:
 - `isMember` reads the space document, which counts as one extra read per rule evaluation. That is acceptable for this scale.
 - The `update, delete` rule on spaces lets the owner change `memberEmails`. A member who is not the owner cannot.
-- Field-level validation (types, lengths, tag count) should be added in phase 1.
+- Spot and photo field validation (types, lengths, tag count) is added in phases 2 and 4.
 
 ## Other points
 
 - Firebase web config values (API key, project id) are identifiers, not secrets. The rules are what protect data. Restrict the API key to the deployed domain in Google Cloud Console.
+- The Google Maps key ships in the browser bundle. Restrict it by HTTP referrer and to Places API (New) and Geocoding API, and set daily quotas and a budget alert.
 - Add the deployed domain to Firebase Auth's authorized domains.
 - No secrets are committed. `.env` is git-ignored. `.env.example` lists the variable names only.
 - Photos may contain location metadata. The compression step re-encodes images and drops EXIF data.

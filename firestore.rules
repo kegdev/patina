@@ -1,0 +1,82 @@
+rules_version = '2';
+
+// Patina access model (see docs/security.md):
+// - Data belongs to a space. A space lists member emails (lowercase).
+// - Any signed-in user with a verified email in memberEmails can read and write the
+//   space's spots and photos.
+// - Only the owner can rename the space, change members or delete it.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null
+        && request.auth.token.email is string
+        && request.auth.token.email_verified == true;
+    }
+
+    function email() {
+      return request.auth.token.email.lower();
+    }
+
+    function spaceDoc(spaceId) {
+      return get(/databases/$(database)/documents/spaces/$(spaceId));
+    }
+
+    function isMember(spaceId) {
+      return signedIn() && email() in spaceDoc(spaceId).data.memberEmails;
+    }
+
+    function validSpace(d) {
+      return d.keys().hasOnly(['name', 'ownerUid', 'memberEmails', 'createdAt', 'updatedAt'])
+        && d.keys().hasAll(['name', 'ownerUid', 'memberEmails', 'createdAt', 'updatedAt'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 80
+        && d.ownerUid is string
+        && d.memberEmails is list
+        && d.memberEmails.size() >= 1 && d.memberEmails.size() <= 20
+        && d.updatedAt == request.time;
+    }
+
+    match /spaces/{spaceId} {
+      // Lets a member list their spaces with where('memberEmails', 'array-contains', email).
+      allow read: if signedIn() && email() in resource.data.memberEmails;
+
+      allow create: if signedIn()
+        && validSpace(request.resource.data)
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && email() in request.resource.data.memberEmails;
+
+      // Owner only. The owner cannot hand off ownership or remove their own email.
+      allow update: if signedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && validSpace(request.resource.data)
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && email() in request.resource.data.memberEmails;
+
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+
+      // Spot and photo field validation is tightened in phase 2 and phase 4.
+      match /spots/{spotId} {
+        allow read: if isMember(spaceId);
+        allow create: if isMember(spaceId)
+          && request.resource.data.createdBy == request.auth.uid;
+        allow update: if isMember(spaceId)
+          && request.resource.data.createdBy == resource.data.createdBy;
+        allow delete: if isMember(spaceId);
+
+        match /photos/{photoId} {
+          allow read: if isMember(spaceId);
+          allow create: if isMember(spaceId)
+            && request.resource.data.createdBy == request.auth.uid
+            && request.resource.data.dataUrl is string
+            && request.resource.data.dataUrl.size() < 400000;
+          allow update: if isMember(spaceId)
+            && request.resource.data.createdBy == resource.data.createdBy
+            && request.resource.data.dataUrl == resource.data.dataUrl;
+          allow delete: if isMember(spaceId);
+        }
+      }
+    }
+  }
+}

@@ -7,3 +7,9 @@ dist/
 .DS_Store
 coverage/
 .firebase/
+
+# Firebase CLI (each fork picks its own project)
+.firebaserc
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
