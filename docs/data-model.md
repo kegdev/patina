@@ -36,8 +36,8 @@ A user finds their spaces with `where('memberEmails', 'array-contains', email)`.
 | `rating` | number or null | Integer 1 to 5 |
 | `hours` | string | Legacy. Removed from the app. Older spots may still have it, and the rules still accept it |
 | `saleDate` | timestamp | Optional, for dated sales such as estate and yard sales |
-| `photoCount` | number | Maintained when photos are added or removed |
-| `coverThumb` | string | Optional tiny data URL (about 5 to 10 KB) for list and map cards, so lists do not load full photos |
+| `photoCount` | number | 0 to 12. Changed with `increment(±1)` in the same batch as each photo add or delete. The rules require that, so the count stays true and enforces the cap |
+| `coverThumb` | null | Unused. Photos show only on the spot page (see [decisions.md](decisions.md) #25) |
 | `createdBy` | string | uid |
 | `createdAt`, `updatedAt` | timestamp | |
 
@@ -54,13 +54,13 @@ Indexes: tag filtering uses `array-contains` on `tags`, which needs no composite
 
 | Field | Type | Notes |
 |---|---|---|
-| `dataUrl` | string | Compressed JPEG, about 1024 px on the long edge, target 100 to 200 KB |
-| `caption` | string | Optional |
-| `width`, `height` | number | |
+| `dataUrl` | string | `data:image/jpeg;base64,...`. 1280 px on the long edge. Quality, then size, is stepped down until it is under 380,000 characters (about 280 KB). A 12 MP test image came out at 313,000 characters. The rules allow under 400,000 |
+| `caption` | string | Optional, up to 200 characters. The only field that can change after upload |
+| `width`, `height` | integer | 1 to 4096 |
 | `createdBy` | string | uid |
 | `createdAt` | timestamp | |
 
-A Firestore document is limited to 1 MiB, so one photo per document keeps well under it. The security rules cap `dataUrl` size.
+A Firestore document is limited to 1 MiB, so one photo per document keeps well under it. At most 12 photos per spot. Deleting a spot deletes its photos in the same batch, which the rules allow without a count change.
 
 ## Limits to keep in mind
 

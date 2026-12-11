@@ -18,6 +18,8 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
+  increment,
   type Firestore,
 } from 'firebase/firestore';
 
@@ -251,5 +253,113 @@ describe('spots', () => {
       updateDoc(doc(as(KEVIN), 'spaces/s1'), { memberEmails: [KEVIN.email], updatedAt: serverTimestamp() }),
     );
     await assertFails(getDoc(doc(as(SAM), 'spaces/s1/spots/p1')));
+  });
+});
+
+describe('photos', () => {
+  const SPOT = 'spaces/s1/spots/v1';
+  const jpeg = (chars = 100) => 'data:image/jpeg;base64,' + 'A'.repeat(chars);
+  const photo = (createdBy: string, over: Record<string, unknown> = {}) => ({
+    dataUrl: jpeg(),
+    width: 1280,
+    height: 960,
+    createdBy,
+    createdAt: serverTimestamp(),
+    ...over,
+  });
+
+  /** Seeds a valid spot with `count` photos, bypassing rules. */
+  async function seedPhotos(count: number) {
+    await seedSpace();
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore() as unknown as Firestore;
+      await setDoc(doc(db, SPOT), {
+        ...newSpot(KEVIN.uid),
+        photoCount: count,
+        createdAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
+      });
+      for (let i = 0; i < count; i++) {
+        await setDoc(doc(db, `${SPOT}/photos/ph${i}`), { ...photo(KEVIN.uid), createdAt: Timestamp.now() });
+      }
+    });
+  }
+
+  function addPhoto(db: Firestore, id: string, data: Record<string, unknown>, countChange: number | null = 1) {
+    const batch = writeBatch(db);
+    batch.set(doc(db, `${SPOT}/photos/${id}`), data);
+    if (countChange !== null) batch.update(doc(db, SPOT), { photoCount: increment(countChange), updatedAt: serverTimestamp() });
+    return batch.commit();
+  }
+
+  function removePhoto(db: Firestore, id: string, countChange: number | null = -1) {
+    const batch = writeBatch(db);
+    batch.delete(doc(db, `${SPOT}/photos/${id}`));
+    if (countChange !== null) batch.update(doc(db, SPOT), { photoCount: increment(countChange), updatedAt: serverTimestamp() });
+    return batch.commit();
+  }
+
+  it('lets a member add a photo that bumps the count by one', async () => {
+    await seedPhotos(0);
+    await assertSucceeds(addPhoto(as(SAM), 'new', photo(SAM.uid, { caption: 'Pyrex booth' })));
+  });
+
+  it('accepts a full-size photo (the size real compression produces)', async () => {
+    await seedPhotos(0);
+    // About what a 12 MP photo compresses to (see src/photos/compress.ts), with real base64 characters.
+    const body = 'AbC+/9xyz'.repeat(42000);
+    await assertSucceeds(addPhoto(as(SAM), 'big', photo(SAM.uid, { dataUrl: `data:image/jpeg;base64,${body}==` })));
+  });
+
+  it('rejects a photo without the count change, or with the wrong change', async () => {
+    await seedPhotos(0);
+    await assertFails(addPhoto(as(SAM), 'a', photo(SAM.uid), null));
+    await assertFails(addPhoto(as(SAM), 'b', photo(SAM.uid), 2));
+  });
+
+  it('enforces the 12-photo cap', async () => {
+    await seedPhotos(11);
+    await assertSucceeds(addPhoto(as(SAM), 'twelfth', photo(SAM.uid)));
+    await assertFails(addPhoto(as(SAM), 'thirteenth', photo(SAM.uid)));
+  });
+
+  it('blocks non-members', async () => {
+    await seedPhotos(1);
+    await assertFails(getDoc(doc(as(EVE), `${SPOT}/photos/ph0`)));
+    await assertFails(addPhoto(as(EVE), 'x', photo(EVE.uid)));
+  });
+
+  it.each([
+    ['a PNG', { dataUrl: 'data:image/png;base64,AAAA' }],
+    ['a non-image', { dataUrl: '<script>alert(1)</script>' }],
+    ['an oversized photo', { dataUrl: jpeg(400_000) }],
+    ['a long caption', { caption: 'x'.repeat(201) }],
+    ['a fractional width', { width: 10.5 }],
+    ['an unknown field', { thumb: 'x' }],
+    ['someone else as author', { createdBy: KEVIN.uid }],
+  ])('rejects %s', async (_label, over) => {
+    await seedPhotos(0);
+    await assertFails(addPhoto(as(SAM), 'x', photo(SAM.uid, over)));
+  });
+
+  it('allows caption edits only', async () => {
+    await seedPhotos(1);
+    await assertSucceeds(updateDoc(doc(as(SAM), `${SPOT}/photos/ph0`), { caption: 'Great find' }));
+    await assertFails(updateDoc(doc(as(SAM), `${SPOT}/photos/ph0`), { dataUrl: jpeg(50) }));
+  });
+
+  it('requires the count to drop when a photo is deleted', async () => {
+    await seedPhotos(2);
+    await assertFails(removePhoto(as(SAM), 'ph0', null));
+    await assertSucceeds(removePhoto(as(SAM), 'ph0'));
+  });
+
+  it('allows deleting a spot with 12 photos in one batch', async () => {
+    await seedPhotos(12);
+    const db = as(SAM);
+    const batch = writeBatch(db);
+    for (let i = 0; i < 12; i++) batch.delete(doc(db, `${SPOT}/photos/ph${i}`));
+    batch.delete(doc(db, SPOT));
+    await assertSucceeds(batch.commit());
   });
 });

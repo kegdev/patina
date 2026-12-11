@@ -108,16 +108,42 @@ service cloud.firestore {
           && request.resource.data.createdAt == resource.data.createdAt;
         allow delete: if isMember(spaceId);
 
+        // Photos: compressed JPEG data URLs, at most 12 per spot. Every add or delete must
+        // change the spot's photoCount by exactly one in the same batch, so the count stays
+        // true and the cap holds even with two people adding at once.
         match /photos/{photoId} {
+          function spotPath() {
+            return /databases/$(database)/documents/spaces/$(spaceId)/spots/$(spotId);
+          }
+
+          function validPhoto(d) {
+            return d.keys().hasOnly(['dataUrl', 'caption', 'width', 'height', 'createdBy', 'createdAt'])
+              && d.keys().hasAll(['dataUrl', 'width', 'height', 'createdBy', 'createdAt'])
+              && d.dataUrl is string && d.dataUrl.size() < 400000
+              && d.dataUrl.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')
+              && optString(d, 'caption', 200)
+              && d.width is int && d.width > 0 && d.width <= 4096
+              && d.height is int && d.height > 0 && d.height <= 4096;
+          }
+
           allow read: if isMember(spaceId);
+
           allow create: if isMember(spaceId)
+            && validPhoto(request.resource.data)
             && request.resource.data.createdBy == request.auth.uid
-            && request.resource.data.dataUrl is string
-            && request.resource.data.dataUrl.size() < 400000;
+            && request.resource.data.createdAt == request.time
+            && getAfter(spotPath()).data.photoCount == get(spotPath()).data.photoCount + 1
+            && getAfter(spotPath()).data.photoCount <= 12;
+
+          // Only the caption can change.
           allow update: if isMember(spaceId)
-            && request.resource.data.createdBy == resource.data.createdBy
-            && request.resource.data.dataUrl == resource.data.dataUrl;
-          allow delete: if isMember(spaceId);
+            && validPhoto(request.resource.data)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['caption']);
+
+          // Either the count drops by one, or the whole spot is deleted in the same batch.
+          allow delete: if isMember(spaceId)
+            && (!existsAfter(spotPath())
+              || getAfter(spotPath()).data.photoCount == get(spotPath()).data.photoCount - 1);
         }
       }
     }

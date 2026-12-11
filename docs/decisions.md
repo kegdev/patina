@@ -26,3 +26,6 @@
 | 22 | Search text, tag filters and sort live in the URL (`?q=&tags=&sort=`) and apply to both the map and the list | Filters survive switching views, reloads and the back button, and a filtered view can be bookmarked |
 | 23 | Selected tags combine with AND. Each search word must match the name, address, notes, tags or type | Filters narrow the results as you add them, which suits a few hundred spots |
 | 24 | Distances are shown in miles and feet | The owner is in the US |
+| 25 | Photos show only on the spot page. No cover photo or thumbnails on the map or list | Owner decision. Keeps the map and list light, and photos are read only when a spot is opened |
+| 26 | At most 12 photos per spot, with optional captions of up to 200 characters | Owner decision. Keeps reads and storage modest on the free plan (about 4,000 to 6,000 photos fit in 1 GiB) |
+| 27 | Photos are compressed with the browser's canvas, not a library | About 50 lines and no dependency. `createImageBitmap` applies the camera's rotation. Re-encoding drops EXIF data, including GPS. HEIC files cannot be read on desktop browsers, and iOS Safari converts them when picking |

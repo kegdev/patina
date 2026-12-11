@@ -35,7 +35,7 @@
 | 1. Auth and spaces | Google sign-in, create a space, add members by email, Firestore rules |
 | 2. Map and spots | Google map, add, edit and delete spots, geolocation, Google place search, open-in-maps buttons, delete space |
 | 3. Tags and search | Tag input with suggestions, a list view (sorted by recently updated, nearest or name), text search, and tag filters shared by the map and the list |
-| 4. Photos | Capture, compress, store, view and delete photos on a spot |
+| 4. Photos | Take or choose up to 12 photos per spot, compressed on the device. View them in a full-screen viewer (swipe or arrow keys), add or edit captions, and delete |
 | 5. Offline polish | Verify offline reads and writes, offline list fallback, install prompt, update prompt, sync status indicator |
 | 6. Open-source readiness | Setup guide tested from a clean fork, `.env.example`, LICENSE, screenshots |
 

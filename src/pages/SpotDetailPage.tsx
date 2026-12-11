@@ -5,10 +5,13 @@ import { useSpots } from '../spots/useSpots';
 import { MapView } from '../map/MapView';
 import { spotTypeLabel } from '../services/spotService';
 import { OpenInMaps } from '../components/OpenInMaps';
+import { PhotoSection } from '../photos/PhotoSection';
+import { useAuth } from '../auth/AuthContext';
 
 export function SpotDetailPage() {
   const { spaceId, spotId } = useParams();
   const { db } = useSpaces();
+  const { state } = useAuth();
   const { spots, loading } = useSpots(db, spaceId);
   const spot = spots.find((s) => s.id === spotId);
 
@@ -75,6 +78,10 @@ export function SpotDetailPage() {
           </>
         )}
       </dl>
+
+      {state.status === 'signedIn' && spaceId && (
+        <PhotoSection db={db} spaceId={spaceId} spotId={spot.id} uid={state.user.uid} />
+      )}
 
       {spot.place?.provider === 'google' && <p className="attribution">Place details from Google Maps.</p>}
       {spot.place?.provider === 'osm' && <p className="attribution">Place data © OpenStreetMap contributors.</p>}

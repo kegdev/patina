@@ -260,11 +260,21 @@ export async function deleteSpot(db: Firestore, spaceId: string, spotId: string)
  */
 export async function deleteSpaceWithSpots(db: Firestore, spaceId: string): Promise<void> {
   const spots = await getDocs(spotsCol(db, spaceId));
-  const refs: DocumentReference[] = [];
+  // Each spot goes in the same batch as its photos: the photo rules allow a delete without a
+  // photoCount change only when the spot is deleted in the same write.
+  const groups: DocumentReference[][] = [];
   for (const s of spots.docs) {
     const photos = await getDocs(collection(s.ref, 'photos'));
-    refs.push(...photos.docs.map((d) => d.ref), s.ref);
+    groups.push([...photos.docs.map((d) => d.ref), s.ref]);
   }
-  await deleteRefs(db, refs);
+  let batch: DocumentReference[] = [];
+  for (const group of groups) {
+    if (batch.length + group.length > BATCH_LIMIT) {
+      await deleteRefs(db, batch);
+      batch = [];
+    }
+    batch.push(...group);
+  }
+  if (batch.length) await deleteRefs(db, batch);
   await deleteRefs(db, [doc(db, 'spaces', spaceId)]);
 }
