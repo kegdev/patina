@@ -96,6 +96,7 @@ export function ListPage() {
             <select id="sort" value={filters.sort} onChange={(e) => changeSort(e.target.value as SortKey)}>
               <option value="recent">Recent</option>
               <option value="distance">Nearest</option>
+              <option value="rating">Rating</option>
               <option value="name">Name</option>
             </select>
           </span>

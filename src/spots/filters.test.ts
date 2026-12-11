@@ -137,6 +137,12 @@ describe('sortSpots', () => {
     expect(ids(sortSpots([a, b, c], 'distance', { lat: 0, lng: 0 }))).toEqual(['b', 'c', 'a']);
   });
 
+  it('sorts by rating, highest first, with unrated spots last and ties by name', () => {
+    const r = (id: string, name: string, rating: number | null) => spot({ id, name, rating });
+    const list = [r('u', 'Unrated', null), r('b', 'Bravo', 3), r('a', 'Alpha', 5), r('c', 'Charlie', 5)];
+    expect(ids(sortSpots(list, 'rating'))).toEqual(['a', 'c', 'b', 'u']);
+  });
+
   it('falls back to name when distance is requested without a location', () => {
     expect(ids(sortSpots([c, b, a], 'distance', null))).toEqual(['a', 'b', 'c']);
   });

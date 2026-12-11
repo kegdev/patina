@@ -36,6 +36,11 @@ describe('useSpotFilters', () => {
     expect(state()).toEqual({ q: 'rusty', tags: ['pyrex', 'books'], type: 'flea-market', sort: 'name' });
   });
 
+  it('reads the rating sort from the URL', () => {
+    renderAt('/list?sort=rating');
+    expect(state().sort).toBe('rating');
+  });
+
   it('ignores an unknown sort or type', () => {
     renderAt('/list?sort=bogus&type=casino');
     expect(state().sort).toBe('recent');

@@ -4,7 +4,7 @@ import { normalizeTag } from './tags';
 import { isSpotType, type SortKey, type SpotFilter } from './filters';
 import type { SpotType } from '../services/spotService';
 
-const SORTS: SortKey[] = ['recent', 'name', 'distance'];
+const SORTS: SortKey[] = ['recent', 'name', 'distance', 'rating'];
 
 /**
  * Filter state in the URL (?q=&tags=a,b&type=&sort=), so it survives switching between the map

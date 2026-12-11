@@ -69,7 +69,7 @@ export function isSpotType(value: string | null | undefined): value is SpotType 
   return SPOT_TYPES.some((t) => t.value === value);
 }
 
-export type SortKey = 'recent' | 'name' | 'distance';
+export type SortKey = 'recent' | 'name' | 'distance' | 'rating';
 
 export function distanceMeters(a: LatLng, b: LatLng): number {
   const R = 6371000;
@@ -94,6 +94,8 @@ export function sortSpots(spots: Spot[], sort: SortKey, here?: LatLng | null): S
   const byName = (a: Spot, b: Spot) => a.name.localeCompare(b.name);
   const copy = [...spots];
   if (sort === 'recent') return copy.sort((a, b) => millis(b) - millis(a) || byName(a, b));
+  // Highest rated first. Unrated spots go last.
+  if (sort === 'rating') return copy.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || byName(a, b));
   if (sort === 'distance' && here) {
     return copy.sort((a, b) => distanceMeters(here, a) - distanceMeters(here, b) || byName(a, b));
   }
