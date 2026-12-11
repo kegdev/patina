@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadMapsLibraries, type MapsLibraries } from '../../google/loader';
 import type { LatLng, MapViewProps } from '../types';
+import type { ColorScheme } from '../../theme/useColorScheme';
 
 const DEFAULT_CENTER = { lat: 39.5, lng: -98.35 }; // continental US
 const DEFAULT_ZOOM = 4;
 const SPOT_ZOOM = 16;
 
-const COLORS = {
-  spot: '#2f6f6a',
-  selected: '#c0702a',
-  draft: '#a3361f',
+// Pin colors match the app theme in styles.css.
+const PIN_COLORS = {
+  light: { spot: '#2f6f6a', selected: '#c0702a', draft: '#a3361f', edge: '#ffffff' },
+  dark: { spot: '#5fb3a9', selected: '#e09a4f', draft: '#e0785e', edge: '#1c1a17' },
 } as const;
+
+type PinKind = 'spot' | 'selected' | 'draft';
 
 type Status = 'loading' | 'ready' | 'failed';
 type Marker = google.maps.marker.AdvancedMarkerElement;
@@ -22,8 +25,9 @@ function toLatLng(p: google.maps.LatLng | google.maps.LatLngLiteral | google.map
     : { lat: (p as google.maps.LatLngLiteral).lat, lng: (p as google.maps.LatLngLiteral).lng };
 }
 
-function pin(libs: MapsLibraries, kind: keyof typeof COLORS): HTMLElement {
-  return new libs.PinElement({ background: COLORS[kind], borderColor: '#ffffff', glyphColor: '#ffffff' }).element;
+function pin(libs: MapsLibraries, kind: PinKind, scheme: ColorScheme): HTMLElement {
+  const c = PIN_COLORS[scheme];
+  return new libs.PinElement({ background: c[kind], borderColor: c.edge, glyphColor: c.edge }).element;
 }
 
 function useOnline(): boolean {
@@ -41,7 +45,8 @@ function useOnline(): boolean {
   return online;
 }
 
-export default function GoogleMap(props: MapViewProps) {
+export default function GoogleMap(props: MapViewProps & { colorScheme?: ColorScheme }) {
+  const scheme = props.colorScheme ?? 'light';
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<google.maps.Map | null>(null);
   const libsRef = useRef<MapsLibraries | null>(null);
@@ -69,6 +74,8 @@ export default function GoogleMap(props: MapViewProps) {
           zoomControl: true,
           clickableIcons: true,
           gestureHandling: latest.current.fullscreen ? 'greedy' : 'cooperative',
+          // Read only at creation. MapView remounts the map when the system setting changes.
+          colorScheme: scheme === 'dark' ? 'DARK' : 'LIGHT',
         });
         map.addListener('click', (e: google.maps.MapMouseEvent | google.maps.IconMouseEvent) => {
           const point = toLatLng(e.latLng);
@@ -111,7 +118,7 @@ export default function GoogleMap(props: MapViewProps) {
         map,
         position: m.position,
         title: m.label,
-        content: pin(libs, m.id === selectedId ? 'selected' : 'spot'),
+        content: pin(libs, m.id === selectedId ? 'selected' : 'spot', scheme),
         zIndex: m.id === selectedId ? 500 : 0,
         gmpClickable: true,
       });
@@ -129,7 +136,7 @@ export default function GoogleMap(props: MapViewProps) {
         map.fitBounds(bounds, 48);
       }
     }
-  }, [status, markers, selectedId, fitMarkers]);
+  }, [status, markers, selectedId, fitMarkers, scheme]);
 
   const draftLat = props.draft?.lat;
   const draftLng = props.draft?.lng;
@@ -147,7 +154,7 @@ export default function GoogleMap(props: MapViewProps) {
       const marker = new libs.AdvancedMarkerElement({
         map,
         position: { lat: draftLat, lng: draftLng },
-        content: pin(libs, 'draft'),
+        content: pin(libs, 'draft', scheme),
         gmpDraggable: draggable,
         zIndex: 1000,
         title: 'New spot',
