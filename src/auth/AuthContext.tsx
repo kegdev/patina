@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   GoogleAuthProvider,
   getRedirectResult,
@@ -9,6 +9,7 @@ import {
   type Auth,
   type User,
 } from 'firebase/auth';
+import { describeSignInError, errorCode } from './authErrors';
 
 export type AuthState =
   | { status: 'loading' }
@@ -18,6 +19,8 @@ export type AuthState =
 interface AuthApi {
   state: AuthState;
   error: string | null;
+  /** True while a sign-in popup or redirect is in progress. */
+  pending: boolean;
   signIn: () => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -30,21 +33,21 @@ const REDIRECT_FALLBACK = new Set([
   'auth/popup-blocked',
   'auth/operation-not-supported-in-this-environment',
 ]);
-const IGNORED = new Set(['auth/popup-closed-by-user', 'auth/cancelled-popup-request']);
-
-function message(err: unknown): string {
-  const code = (err as { code?: string })?.code ?? '';
-  if (code === 'auth/network-request-failed') return 'No connection. Try signing in again when you are online.';
-  if (code === 'auth/unauthorized-domain') return 'This domain is not in Firebase Auth authorized domains.';
-  return 'Sign-in failed. Please try again.';
+function report(err: unknown, elapsedMs: number): string | null {
+  console.error('[patina] sign-in failed', err);
+  return describeSignInError(errorCode(err), elapsedMs);
 }
 
 export function AuthProvider({ auth, children }: { auth: Auth; children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ status: 'loading' });
   const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  // A ref, not state, so a second click in the same render is also ignored.
+  // Each signInWithPopup call opens a popup, and browsers block a second one per click.
+  const inFlight = useRef(false);
 
   useEffect(() => {
-    getRedirectResult(auth).catch((err) => setError(message(err)));
+    getRedirectResult(auth).catch((err) => setError(report(err, Infinity)));
     return onAuthStateChanged(auth, (user) => {
       if (user?.email) setState({ status: 'signedIn', user, email: user.email.toLowerCase() });
       else setState({ status: 'signedOut' });
@@ -55,23 +58,37 @@ export function AuthProvider({ auth, children }: { auth: Auth; children: ReactNo
     () => ({
       state,
       error,
+      pending,
       async signIn() {
+        if (inFlight.current) return;
+        inFlight.current = true;
+        setPending(true);
         setError(null);
         const provider = new GoogleAuthProvider();
         provider.setCustomParameters({ prompt: 'select_account' });
+        const started = Date.now();
         try {
           await signInWithPopup(auth, provider);
         } catch (err) {
-          const code = (err as { code?: string })?.code ?? '';
-          if (REDIRECT_FALLBACK.has(code)) await signInWithRedirect(auth, provider);
-          else if (!IGNORED.has(code)) setError(message(err));
+          if (REDIRECT_FALLBACK.has(errorCode(err))) {
+            try {
+              await signInWithRedirect(auth, provider);
+            } catch (redirectErr) {
+              setError(report(redirectErr, Infinity));
+            }
+          } else {
+            setError(report(err, Date.now() - started));
+          }
+        } finally {
+          inFlight.current = false;
+          setPending(false);
         }
       },
       async signOut() {
         await fbSignOut(auth);
       },
     }),
-    [auth, state, error],
+    [auth, state, error, pending],
   );
 
   return <AuthContext.Provider value={api}>{children}</AuthContext.Provider>;
