@@ -354,6 +354,112 @@ h2 {
   font-size: 0.9rem;
 }
 
+/* Tags */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.chips.scroll {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+  scrollbar-width: thin;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 32px;
+  padding: 0.15rem 0.65rem;
+  border: 1px solid #c9c2b4;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 0.9rem;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+button.chip {
+  min-height: 32px;
+}
+
+.chip-on {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #fff;
+}
+
+.chip-suggest {
+  border-style: dashed;
+  color: var(--teal);
+}
+
+.chip-x {
+  min-height: 0;
+  padding: 0 0.2rem;
+  border: none;
+  background: none;
+  color: #6b7473;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.chips.small .chip {
+  min-height: 24px;
+  font-size: 0.8rem;
+  padding: 0 0.5rem;
+}
+
+/* Filters and views */
+.filter-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--paper);
+  border-bottom: 1px solid #e4ddcf;
+  z-index: 2;
+}
+
+.list-screen .filter-bar {
+  padding: 0;
+  border: none;
+}
+
+.filter-bar .count {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.view-toggle {
+  display: flex;
+  border: 1px solid var(--teal);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.view-toggle a {
+  padding: 0.35rem 0.7rem;
+  color: var(--teal);
+  text-decoration: none;
+}
+
+.view-toggle a[aria-current='page'] {
+  background: var(--teal);
+  color: #fff;
+}
+
+.spot-list .bar {
+  gap: 0.5rem;
+}
+
 /* Search */
 .results ul {
   list-style: none;

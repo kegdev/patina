@@ -37,6 +37,16 @@ export function SpotDetailPage() {
         {spot.rating ? ` · ${'★'.repeat(spot.rating)}` : ''}
       </p>
 
+      {spot.tags.length > 0 && (
+        <div className="chips" aria-label="Tags">
+          {spot.tags.map((t) => (
+            <Link key={t} className="chip" to={`/list?tags=${encodeURIComponent(t)}`}>
+              {t}
+            </Link>
+          ))}
+        </div>
+      )}
+
       <OpenInMaps
         position={spot}
         name={spot.name}

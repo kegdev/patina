@@ -42,6 +42,7 @@ const base: SpotFormInput = {
   place: null,
   address: '',
   notes: '',
+  tags: [],
   rating: '',
   saleDate: '',
 };
@@ -75,6 +76,11 @@ describe('validateSpot', () => {
       expect(saleDateInputValue(r.value.saleDate)).toBe('2026-05-09');
     }
     expect(validateSpot({ ...base, saleDate: '05/09/2026' }).ok).toBe(false);
+  });
+
+  it('normalizes tags', () => {
+    const r = validateSpot({ ...base, tags: ['Pyrex', ' pyrex ', '#Books'] });
+    expect(r.ok && r.value.tags).toEqual(['pyrex', 'books']);
   });
 
   it('drops unset place fields, because Firestore rejects undefined', () => {

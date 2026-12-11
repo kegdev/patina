@@ -1,5 +1,10 @@
 import type { LatLng } from '../map/types';
 
+let lastKnown: LatLng | null = null;
+
+/** The most recent position from getCurrentPosition in this session, if any. */
+export const lastKnownPosition = (): LatLng | null => lastKnown;
+
 export function getCurrentPosition(): Promise<LatLng> {
   return new Promise((resolve, reject) => {
     if (!('geolocation' in navigator)) {
@@ -7,7 +12,10 @@ export function getCurrentPosition(): Promise<LatLng> {
       return;
     }
     navigator.geolocation.getCurrentPosition(
-      (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      (pos) => {
+        lastKnown = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        resolve(lastKnown);
+      },
       (err) => {
         if (err.code === err.PERMISSION_DENIED) {
           reject(new Error('Location permission is off. Allow it in your browser settings.'));

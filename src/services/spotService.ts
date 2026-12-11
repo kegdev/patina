@@ -13,6 +13,7 @@ import {
 } from 'firebase/firestore';
 import type { LatLng } from '../map/types';
 import type { Result } from './spaceService';
+import { MAX_TAGS, normalizeTags } from '../spots/tags';
 
 export const SPOT_TYPES = [
   { value: 'antique-shop', label: 'Antique shop' },
@@ -60,13 +61,13 @@ export interface SpotFields {
   place: PlaceRef | null;
   address: string;
   notes: string;
+  tags: string[];
   rating: number | null;
   saleDate: Timestamp | null;
 }
 
 export interface Spot extends SpotFields {
   id: string;
-  tags: string[];
   photoCount: number;
   coverThumb: string | null;
   createdBy: string;
@@ -83,6 +84,7 @@ export interface SpotFormInput {
   place: PlaceRef | null;
   address: string;
   notes: string;
+  tags: string[];
   rating: string;
   /** yyyy-mm-dd from <input type="date">, or empty. */
   saleDate: string;
@@ -99,6 +101,8 @@ export function validateSpot(input: SpotFormInput): Result<SpotFields> {
   const notes = input.notes.trim();
   if (address.length > LIMITS.address) return { ok: false, error: 'The address is too long.' };
   if (notes.length > LIMITS.notes) return { ok: false, error: `Keep notes to ${LIMITS.notes} characters.` };
+  if (input.tags.length > MAX_TAGS) return { ok: false, error: `A spot can have at most ${MAX_TAGS} tags.` };
+  const tags = normalizeTags(input.tags);
 
   let rating: number | null = null;
   if (input.rating) {
@@ -125,6 +129,7 @@ export function validateSpot(input: SpotFormInput): Result<SpotFields> {
       place: input.place ? cleanPlace(input.place) : null,
       address,
       notes,
+      tags,
       rating,
       saleDate,
     },
@@ -196,7 +201,6 @@ export function createSpot(
   const ref = doc(spotsCol(db, spaceId));
   const done = setDoc(ref, {
     ...fields,
-    tags: [],
     photoCount: 0,
     coverThumb: null,
     createdBy: uid,

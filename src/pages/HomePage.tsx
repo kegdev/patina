@@ -8,9 +8,14 @@ import { useSpots } from '../spots/useSpots';
 import { MapView } from '../map/MapView';
 import type { LatLng, MapFocus } from '../map/types';
 import type { Space } from '../services/spaceService';
-import { spotTypeLabel, type Spot } from '../services/spotService';
+import { spotTypeLabel } from '../services/spotService';
 import { getCurrentPosition } from '../utils/geolocation';
 import { OpenInMaps } from '../components/OpenInMaps';
+import { SpaceHeader } from '../components/SpaceHeader';
+import { FilterBar } from '../components/FilterBar';
+import { SpotList } from '../components/SpotList';
+import { matchesFilter, sortSpots, tagCounts } from '../spots/filters';
+import { useSpotFilters } from '../spots/useSpotFilters';
 import { CreateSpaceForm } from './CreateSpaceForm';
 
 export function HomePage() {
@@ -36,8 +41,11 @@ export function HomePage() {
 }
 
 function SpaceMap({ space }: { space: Space }) {
-  const { db, spaces, setActiveId } = useSpaces();
+  const { db } = useSpaces();
   const { spots, error, loading } = useSpots(db, space.id);
+  const filters = useSpotFilters();
+  const tags = useMemo(() => tagCounts(spots), [spots]);
+  const shown = useMemo(() => spots.filter((s) => matchesFilter(s, filters.filter)), [spots, filters.filter]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tapPoint, setTapPoint] = useState<(LatLng & { placeId?: string }) | null>(null);
   const tapPlace = usePlaceDetails(tapPoint?.placeId ? { provider: 'google', id: tapPoint.placeId, fetchedAt: Timestamp.now() } : null);
@@ -47,10 +55,10 @@ function SpaceMap({ space }: { space: Space }) {
   const [notice, setNotice] = useState<string | null>(null);
 
   const markers = useMemo(
-    () => spots.map((s) => ({ id: s.id, position: { lat: s.lat, lng: s.lng }, label: s.name })),
-    [spots],
+    () => shown.map((s) => ({ id: s.id, position: { lat: s.lat, lng: s.lng }, label: s.name })),
+    [shown],
   );
-  const selected = spots.find((s) => s.id === selectedId) ?? null;
+  const selected = shown.find((s) => s.id === selectedId) ?? null;
   const base = `/spaces/${space.id}`;
 
   // Keep Google-sourced coordinates inside Google's 30-day caching limit.
@@ -78,23 +86,18 @@ function SpaceMap({ space }: { space: Space }) {
 
   return (
     <div className="map-screen">
-      <header className="map-header">
-        <strong className="brand">Patina</strong>
-        {spaces.length > 1 ? (
-          <select aria-label="Space" value={space.id} onChange={(e) => setActiveId(e.target.value)}>
-            {spaces.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <span className="space-name">{space.name}</span>
-        )}
-        <Link to={base} className="header-link">
-          Space
-        </Link>
-      </header>
+      <SpaceHeader space={space} view="map" search={filters.search} />
+      {spots.length > 0 && (
+        <FilterBar
+          filter={filters.filter}
+          tags={tags}
+          shown={shown.length}
+          total={spots.length}
+          onQuery={filters.setQuery}
+          onToggleTag={filters.toggleTag}
+          onClear={filters.clear}
+        />
+      )}
 
       <MapView
         className="map-main"
@@ -105,7 +108,7 @@ function SpaceMap({ space }: { space: Space }) {
         draft={tapPoint}
         userLocation={userLocation}
         focus={focus}
-        fallback={<SpotList spots={spots} base={base} />}
+        fallback={<SpotList spots={sortSpots(shown, 'name')} base={base} empty="No spots match." />}
         onMapClick={(p, placeId) => {
           if (selectedId) setSelectedId(null);
           else setTapPoint({ ...p, placeId });
@@ -143,6 +146,15 @@ function SpaceMap({ space }: { space: Space }) {
             {spotTypeLabel(selected.type)}
             {selected.address && ` · ${selected.address}`}
           </p>
+          {selected.tags.length > 0 && (
+            <div className="chips small">
+              {selected.tags.map((t) => (
+                <span key={t} className="chip">
+                  {t}
+                </span>
+              ))}
+            </div>
+          )}
           <OpenInMaps
             position={selected}
             name={selected.name}
@@ -180,27 +192,14 @@ function SpaceMap({ space }: { space: Space }) {
       {spots.length === 0 && !selected && !tapPoint && (
         <p className="map-hint">No spots yet. Tap a shop on the map, or tap Add spot.</p>
       )}
+      {spots.length > 0 && shown.length === 0 && !tapPoint && (
+        <p className="map-hint">
+          No spots match.{' '}
+          <button className="link" onClick={filters.clear}>
+            Clear filters
+          </button>
+        </p>
+      )}
     </div>
-  );
-}
-
-/** Shown instead of the map when it cannot load, for example offline. */
-function SpotList({ spots, base }: { spots: Spot[]; base: string }) {
-  if (spots.length === 0) return <p className="muted">No spots yet.</p>;
-  const sorted = [...spots].sort((a, b) => a.name.localeCompare(b.name));
-  return (
-    <ul className="spot-list">
-      {sorted.map((s) => (
-        <li key={s.id}>
-          <Link to={`${base}/spots/${s.id}`}>
-            <strong>{s.name}</strong>
-            <span className="muted">
-              {spotTypeLabel(s.type)}
-              {s.address && ` · ${s.address}`}
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ul>
   );
 }

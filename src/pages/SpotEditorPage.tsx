@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Timestamp } from 'firebase/firestore';
 import { useAuth } from '../auth/AuthContext';
@@ -22,6 +22,8 @@ import {
 } from '../services/spotService';
 import { getCurrentPosition, parseLatLng } from '../utils/geolocation';
 import { PlaceSearchBox } from '../components/PlaceSearchBox';
+import { TagInput } from '../components/TagInput';
+import { tagCounts, type TagCount } from '../spots/filters';
 
 export function SpotEditorPage() {
   const { spaceId, spotId } = useParams();
@@ -30,6 +32,7 @@ export function SpotEditorPage() {
   const { spots, loading } = useSpots(db, spaceId);
   const space = spaces.find((s) => s.id === spaceId);
   const existing = spotId ? spots.find((s) => s.id === spotId) : undefined;
+  const knownTags = useMemo(() => tagCounts(spots), [spots]);
 
   if (spacesLoading || (spotId && loading)) return <main className="screen">Loading...</main>;
   if (!space || (spotId && !existing)) {
@@ -54,6 +57,7 @@ export function SpotEditorPage() {
       existing={existing}
       tapped={tapped}
       tappedPlaceId={tappedPlaceId}
+      knownTags={knownTags}
     />
   );
 }
@@ -68,6 +72,7 @@ function initialInput(existing: Spot | undefined, tapped: LatLng | null, tappedP
       place: existing.place,
       address: existing.address,
       notes: existing.notes,
+      tags: existing.tags,
       rating: existing.rating ? String(existing.rating) : '',
       saleDate: saleDateInputValue(existing.saleDate),
     };
@@ -81,6 +86,7 @@ function initialInput(existing: Spot | undefined, tapped: LatLng | null, tappedP
     place: tappedPlaceId ? { provider: 'google', id: tappedPlaceId, fetchedAt: Timestamp.now() } : null,
     address: '',
     notes: '',
+    tags: [],
     rating: '',
     saleDate: '',
   };
@@ -91,9 +97,10 @@ interface FormProps {
   existing?: Spot;
   tapped: LatLng | null;
   tappedPlaceId: string | null;
+  knownTags: TagCount[];
 }
 
-function SpotForm({ spaceId, existing, tapped, tappedPlaceId }: FormProps) {
+function SpotForm({ spaceId, existing, tapped, tappedPlaceId, knownTags }: FormProps) {
   const navigate = useNavigate();
   const { state } = useAuth();
   const { db } = useSpaces();
@@ -349,6 +356,9 @@ function SpotForm({ spaceId, existing, tapped, tappedPlaceId }: FormProps) {
             </option>
           ))}
         </select>
+
+        <label htmlFor="spot-tags">Tags</label>
+        <TagInput id="spot-tags" value={input.tags} onChange={(tags) => set('tags', tags)} known={knownTags} />
 
         <label htmlFor="spot-notes">Notes</label>
         <textarea

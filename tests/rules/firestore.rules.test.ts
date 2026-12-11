@@ -184,6 +184,10 @@ describe('spots', () => {
     await assertSucceeds(setDoc(doc(as(SAM), 'spaces/s1/spots/p2'), newSpot(SAM.uid)));
   });
 
+  it('accepts a spot with tags', async () => {
+    await assertSucceeds(setDoc(doc(as(SAM), 'spaces/s1/spots/p2'), newSpot(SAM.uid, { tags: ['pyrex', 'mid century'] })));
+  });
+
   it('accepts a minimal pin-drop spot with no place', async () => {
     await assertSucceeds(
       setDoc(doc(as(SAM), 'spaces/s1/spots/p2'), newSpot(SAM.uid, { place: null, locationSource: 'gps', address: '' })),
@@ -219,6 +223,8 @@ describe('spots', () => {
     ['over-long notes', { notes: 'x'.repeat(5001) }],
     ['an unknown field', { secret: true }],
     ['too many tags', { tags: Array.from({ length: 31 }, (_, i) => `t${i}`) }],
+    ['duplicate tags', { tags: ['pyrex', 'pyrex'] }],
+    ['tags that are not a list', { tags: 'pyrex' }],
     ['a place from an unknown provider', { place: { provider: 'bing', id: 'x', fetchedAt: Timestamp.now() } }],
     ['a place without an id', { place: { provider: 'osm', fetchedAt: Timestamp.now() } }],
     ['a client-set createdAt', { createdAt: Timestamp.now() }],

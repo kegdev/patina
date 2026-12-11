@@ -1,0 +1,97 @@
+import { useMemo, useState } from 'react';
+import { Link, Navigate } from 'react-router-dom';
+import { useSpaces } from '../spaces/SpacesContext';
+import { useSpots } from '../spots/useSpots';
+import { useSpotFilters } from '../spots/useSpotFilters';
+import { matchesFilter, sortSpots, tagCounts, type SortKey } from '../spots/filters';
+import { getCurrentPosition, lastKnownPosition } from '../utils/geolocation';
+import type { LatLng } from '../map/types';
+import { SpaceHeader } from '../components/SpaceHeader';
+import { FilterBar } from '../components/FilterBar';
+import { SpotList } from '../components/SpotList';
+
+export function ListPage() {
+  const { db, loading: spacesLoading, active } = useSpaces();
+  const { spots, loading, error } = useSpots(db, active?.id);
+  const filters = useSpotFilters();
+  const [here, setHere] = useState<LatLng | null>(() => lastKnownPosition());
+  const [locating, setLocating] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const tags = useMemo(() => tagCounts(spots), [spots]);
+  const shown = useMemo(
+    () => sortSpots(spots.filter((s) => matchesFilter(s, filters.filter)), filters.sort, here),
+    [spots, filters.filter, filters.sort, here],
+  );
+
+  if (spacesLoading) return <main className="screen">Loading...</main>;
+  if (!active) return <Navigate to="/" replace />;
+
+  async function locate() {
+    setLocating(true);
+    setNotice(null);
+    try {
+      setHere(await getCurrentPosition());
+    } catch (err) {
+      setNotice((err as Error).message);
+    } finally {
+      setLocating(false);
+    }
+  }
+
+  function changeSort(sort: SortKey) {
+    filters.setSort(sort);
+    // "Nearest" needs a location. Ask on this tap, which the browser treats as a user gesture.
+    if (sort === 'distance' && !here) void locate();
+  }
+
+  const base = `/spaces/${active.id}`;
+
+  return (
+    <div className="list-screen">
+      <SpaceHeader space={active} view="list" search={filters.search} />
+      <main className="screen stack">
+        <FilterBar
+          filter={filters.filter}
+          tags={tags}
+          shown={shown.length}
+          total={spots.length}
+          onQuery={filters.setQuery}
+          onToggleTag={filters.toggleTag}
+          onClear={filters.clear}
+        />
+        <div className="row">
+          <label htmlFor="sort">Sort</label>
+          <select id="sort" value={filters.sort} onChange={(e) => changeSort(e.target.value as SortKey)}>
+            <option value="recent">Recently updated</option>
+            <option value="distance">Nearest</option>
+            <option value="name">Name</option>
+          </select>
+          {filters.sort === 'distance' && !here && (
+            <button type="button" onClick={() => void locate()} disabled={locating}>
+              {locating ? 'Locating...' : 'Use my location'}
+            </button>
+          )}
+          <Link className="button primary" to={`${base}/spots/new`}>
+            + Add spot
+          </Link>
+        </div>
+        {(error || notice) && (
+          <p className="error" role="alert">
+            {error ? `Could not load spots: ${error}` : notice}
+          </p>
+        )}
+        {loading ? (
+          <p className="muted">Loading spots...</p>
+        ) : (
+          <SpotList
+            spots={shown}
+            base={base}
+            here={here}
+            empty={spots.length === 0 ? 'No spots yet. Tap Add spot to save your first one.' : 'No spots match.'}
+          />
+        )}
+      </main>
+    </div>
+  );
+}

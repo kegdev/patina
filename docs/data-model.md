@@ -32,7 +32,7 @@ A user finds their spaces with `where('memberEmails', 'array-contains', email)`.
 | `place` | map or null | The search result the spot came from: `{ provider, id, name?, address?, fetchedAt }`. See [Provider data](#provider-data) |
 | `address` | string | The user's own address text, separate from `place.address`. Up to 300 characters |
 | `notes` | string | Free text, up to 5,000 characters |
-| `tags` | string[] | Lowercase, trimmed, deduplicated. At most 30. Edited in phase 3 |
+| `tags` | string[] | Lowercase, trimmed, single-spaced, deduplicated, no leading `#`. At most 30 tags of up to 30 characters each. The rules check the count and duplicates. The client enforces the rest |
 | `rating` | number or null | Integer 1 to 5 |
 | `hours` | string | Legacy. Removed from the app. Older spots may still have it, and the rules still accept it |
 | `saleDate` | timestamp | Optional, for dated sales such as estate and yard sales |

@@ -23,3 +23,6 @@
 | 19 | Spot type `antique-shop` added, and it is the default | Many antique stores are small single shops, not malls |
 | 20 | Choosing a Google place fills in the spot's name and address from Google. Fields the user already typed are kept, and everything stays editable | Owner decision, for fast entry. This goes against a strict reading of Google's terms, which say not to "copy and save business names, addresses". The owner accepted that risk for a personal app. The place ID is still stored, and Google-sourced coordinates are still refreshed within 30 days |
 | 21 | No hours field | Owner decision. Hours change often, and the Google Maps link shows current hours |
+| 22 | Search text, tag filters and sort live in the URL (`?q=&tags=&sort=`) and apply to both the map and the list | Filters survive switching views, reloads and the back button, and a filtered view can be bookmarked |
+| 23 | Selected tags combine with AND. Each search word must match the name, address, notes, tags or type | Filters narrow the results as you add them, which suits a few hundred spots |
+| 24 | Distances are shown in miles and feet | The owner is in the US |
