@@ -30,6 +30,12 @@ export default defineConfig({
       workbox: {
         navigateFallback: `${base}index.html`,
         globPatterns: ['**/*.{js,css,html,svg,png}'],
+        // A new version takes over as soon as it is installed, instead of waiting for an
+        // update prompt that does not exist yet. The page is not reloaded, so nothing being
+        // typed is lost; the new version shows on the next open or refresh.
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
       },
     }),
   ],
