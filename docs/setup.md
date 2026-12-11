@@ -13,7 +13,7 @@ Status: outline. Fill in exact commands and screenshots during phase 6, after te
 
 1. In the [Firebase console](https://console.firebase.google.com), create a project. Stay on the free **Spark** plan.
 2. Add a **Web app** and copy its config values.
-3. **Authentication:** enable the **Google** sign-in provider.
+3. **Authentication:** open Authentication (direct link: `https://console.firebase.google.com/project/<project-id>/authentication`) and click **Get started**. Then, on **Sign-in method**, enable **Google**. Until you click Get started, the sign-in popup opens and closes at once, and the auth config API returns `CONFIGURATION_NOT_FOUND`.
 4. **Firestore:** create a database in production mode. You deploy the rules from the CLI in step 3 of the local setup.
 5. **Authorized domains:** under Authentication settings, add your deployed domain (for example `youruser.github.io` or your custom domain). `localhost` is there by default. You can wait until you deploy.
 
