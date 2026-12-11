@@ -25,7 +25,8 @@ export function ListPage() {
   );
 
   if (spacesLoading) return <main className="screen">Loading...</main>;
-  if (!active) return <Navigate to="/" replace />;
+  // Not '/', which could redirect straight back to the list.
+  if (!active) return <Navigate to="/map" replace />;
 
   async function locate() {
     setLocating(true);

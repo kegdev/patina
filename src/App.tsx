@@ -1,4 +1,5 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { getLastView } from './spots/lastView';
 import { configResult, type AppConfig } from './config/env';
 import { NotConfigured } from './components/NotConfigured';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -33,6 +34,12 @@ function ConfiguredApp({ config }: { config: AppConfig }) {
   );
 }
 
+/** "/" (and the installed app's start page) opens the view used last: map or list. */
+function LastView() {
+  const { search } = useLocation();
+  return <Navigate to={{ pathname: `/${getLastView()}`, search }} replace />;
+}
+
 function Gate({ db }: { db: Firestore }) {
   const { state } = useAuth();
   if (state.status === 'loading') return <main className="screen center">Loading...</main>;
@@ -41,7 +48,8 @@ function Gate({ db }: { db: Firestore }) {
   return (
     <SpacesProvider db={db} email={state.email}>
       <Routes>
-        <Route path="/" element={<HomePage />} />
+        <Route path="/" element={<LastView />} />
+        <Route path="/map" element={<HomePage />} />
         <Route path="/list" element={<ListPage />} />
         <Route path="/spaces/:spaceId" element={<SpaceSettingsPage />} />
         <Route path="/spaces/:spaceId/spots/new" element={<SpotEditorPage />} />

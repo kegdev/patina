@@ -39,7 +39,7 @@ export function SpotEditorPage() {
     return (
       <main className="screen">
         <p>This spot was not found.</p>
-        <Link to="/">Back to the map</Link>
+        <Link to="/">Back</Link>
       </main>
     );
   }

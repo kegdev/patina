@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { setLastView } from '../spots/lastView';
 import { useSpaces } from '../spaces/SpacesContext';
 import type { Space } from '../services/spaceService';
 
@@ -6,6 +8,8 @@ import type { Space } from '../services/spaceService';
 export function SpaceHeader({ space, view, search }: { space: Space; view: 'map' | 'list'; search: string }) {
   const { spaces, setActiveId } = useSpaces();
   const qs = search ? `?${search}` : '';
+  // Remember which view is open, so the app reopens to it.
+  useEffect(() => setLastView(view), [view]);
 
   return (
     <header className="map-header">
@@ -22,7 +26,7 @@ export function SpaceHeader({ space, view, search }: { space: Space; view: 'map'
         <span className="space-name">{space.name}</span>
       )}
       <nav className="view-toggle" aria-label="View">
-        <Link to={`/${qs}`} aria-current={view === 'map' ? 'page' : undefined}>
+        <Link to={`/map${qs}`} aria-current={view === 'map' ? 'page' : undefined}>
           Map
         </Link>
         <Link to={`/list${qs}`} aria-current={view === 'list' ? 'page' : undefined}>

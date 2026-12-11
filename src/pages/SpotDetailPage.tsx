@@ -26,14 +26,14 @@ export function SpotDetailPage() {
     return (
       <main className="screen">
         <p>This spot was not found. It may have been deleted.</p>
-        <Link to="/">Back to the map</Link>
+        <Link to="/">Back</Link>
       </main>
     );
   }
 
   return (
     <main className="screen stack">
-      <Link to="/">&larr; Map</Link>
+      <Link to="/">&larr; Back</Link>
       <h1>{spot.name}</h1>
       <p className="muted">
         {spotTypeLabel(spot.type)}
