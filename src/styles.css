@@ -104,6 +104,13 @@ a {
   flex: 1 1 12rem;
 }
 
+/* A label and its control that wrap together inside a .row. */
+.field-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
 .muted {
   color: var(--muted);
 }

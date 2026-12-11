@@ -71,30 +71,32 @@ export function ListPage() {
           onToggleTag={filters.toggleTag}
           onClear={filters.clear}
         />
-        {typeOptions.length > 0 && (
-          <div className="row">
-            <label htmlFor="type-filter">Type</label>
-            <select
-              id="type-filter"
-              value={filters.filter.type ?? ''}
-              onChange={(e) => filters.setType(isSpotType(e.target.value) ? e.target.value : null)}
-            >
-              <option value="">All types</option>
-              {typeOptions.map((t) => (
-                <option key={t.type} value={t.type}>
-                  {t.label} ({t.count})
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
         <div className="row">
-          <label htmlFor="sort">Sort</label>
-          <select id="sort" value={filters.sort} onChange={(e) => changeSort(e.target.value as SortKey)}>
-            <option value="recent">Recently updated</option>
-            <option value="distance">Nearest</option>
-            <option value="name">Name</option>
-          </select>
+          {typeOptions.length > 0 && (
+            <span className="field-inline">
+              <label htmlFor="type-filter">Type</label>
+              <select
+                id="type-filter"
+                value={filters.filter.type ?? ''}
+                onChange={(e) => filters.setType(isSpotType(e.target.value) ? e.target.value : null)}
+              >
+                <option value="">All types</option>
+                {typeOptions.map((t) => (
+                  <option key={t.type} value={t.type}>
+                    {t.label} ({t.count})
+                  </option>
+                ))}
+              </select>
+            </span>
+          )}
+          <span className="field-inline">
+            <label htmlFor="sort">Sort</label>
+            <select id="sort" value={filters.sort} onChange={(e) => changeSort(e.target.value as SortKey)}>
+              <option value="recent">Recently updated</option>
+              <option value="distance">Nearest</option>
+              <option value="name">Name</option>
+            </select>
+          </span>
           {filters.sort === 'distance' && !here && (
             <button type="button" onClick={() => void locate()} disabled={locating}>
               {locating ? 'Locating...' : 'Use my location'}
