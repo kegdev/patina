@@ -1,77 +1,47 @@
 # Security
 
-## Model
+## Sharing model
 
-- Users sign in with Google through Firebase Auth.
-- Data belongs to a **space**. A space has a list of member emails.
-- A signed-in user with a verified email in `memberEmails` can read and write the space's spots and photos.
-- Only the space owner can change `memberEmails`, rename or delete the space.
-- Adding someone is just adding their Google email. No invite codes, no approval queue. Hearth's admin approval flow is not carried over.
+- People sign in with Google through Firebase Authentication.
+- All data belongs to a space. A space has an owner and a list of member emails.
+- A signed-in user whose verified email is on that list can read and write the space's spots and photos.
+- Only the owner can rename the space, change its members or delete it.
+- To add someone, the owner adds their Google email. There are no invite codes, and no email is sent.
 
-Anyone can sign in with Google, but without membership in a space they can read nothing.
+Anyone can sign in with Google, but a person who isn't a member of a space can't read anything in it.
 
 ## Firestore rules
 
-The live rules are in [`firestore.rules`](../firestore.rules) and tested in `tests/rules/` (`npm run test:rules`). Phase 1 added validation for spaces: allowed keys only, a name of 1 to 80 characters, at most 20 members, and server timestamps. It also stops the owner from transferring ownership or removing their own email.
+The rules are in [`firestore.rules`](../firestore.rules). The tests in `tests/rules/` run them against the Firestore emulator (`npm run test:rules`). They cover each allowed case and a long list of rejected ones.
 
-The original draft follows for reference.
+Spaces:
 
-```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
+- Only the listed fields are allowed. The name is 1 to 80 characters, and there are 1 to 20 members.
+- The creator must be the owner and must be on the member list.
+- The owner can't hand the space to someone else or remove their own email.
+- Timestamps must come from the server.
 
-    function signedIn() {
-      return request.auth != null && request.auth.token.email_verified == true;
-    }
-    function email() {
-      return request.auth.token.email.lower();
-    }
-    function spacePath(spaceId) {
-      return /databases/$(database)/documents/spaces/$(spaceId);
-    }
-    function isMember(spaceId) {
-      return signedIn() && email() in get(spacePath(spaceId)).data.memberEmails;
-    }
+Spots:
 
-    match /spaces/{spaceId} {
-      // Lets a member list their spaces (query by memberEmails array-contains).
-      allow read: if signedIn() && email() in resource.data.memberEmails;
-      allow create: if signedIn()
-        && request.resource.data.ownerUid == request.auth.uid
-        && email() in request.resource.data.memberEmails;
-      allow update, delete: if signedIn()
-        && resource.data.ownerUid == request.auth.uid
-        && request.resource.data.ownerUid == resource.data.ownerUid;
+- Only members can read or write them. A spot records who created it, and that can't change.
+- The fields are validated: the name is 1 to 120 characters, the type comes from a fixed list, the coordinates are in range, and the rating is a whole number from 1 to 5.
+- Address and notes have length limits, and the place link has its own schema.
+- A spot can have at most 30 tags, with no duplicates.
 
-      match /spots/{spotId} {
-        allow read: if isMember(spaceId);
-        allow create: if isMember(spaceId)
-          && request.resource.data.createdBy == request.auth.uid;
-        allow update, delete: if isMember(spaceId);
+Photos:
 
-        match /photos/{photoId} {
-          allow read: if isMember(spaceId);
-          allow create: if isMember(spaceId)
-            && request.resource.data.createdBy == request.auth.uid
-            && request.resource.data.dataUrl.size() < 400000;
-          allow update, delete: if isMember(spaceId);
-        }
-      }
-    }
-  }
-}
-```
+- Each photo must be a JPEG data URL under 400,000 characters, with whole-number dimensions and an optional caption of up to 200 characters.
+- Only the caption can change after upload.
+- Every add or delete must change the spot's `photoCount` by exactly one in the same batch. That keeps the count accurate and caps each spot at 12 photos, even when two people add photos at once. Deleting a whole spot along with its photos is the one exception.
 
-Notes:
-- `isMember` reads the space document, which counts as one extra read per rule evaluation. That is acceptable for this scale.
-- The `update, delete` rule on spaces lets the owner change `memberEmails`. A member who is not the owner cannot.
-- Spot and photo field validation (types, lengths, tag count) is added in phases 2 and 4.
+The rules read the space document to check membership, which costs one extra read per request. That is fine at this scale.
 
-## Other points
+## Keys and secrets
 
-- Firebase web config values (API key, project id) are identifiers, not secrets. The rules are what protect data. Restrict the API key to the deployed domain in Google Cloud Console.
-- The Google Maps key ships in the browser bundle. Restrict it by HTTP referrer and to Maps JavaScript API and Places API (New), and set daily quotas and a budget alert.
-- Add the deployed domain to Firebase Auth's authorized domains.
-- No secrets are committed. `.env` is git-ignored. `.env.example` lists the variable names only.
-- Photos may contain location metadata. The compression step re-encodes images and drops EXIF data.
+- The Firebase web config, including its API key, identifies the project. It isn't a secret, because the rules decide who can read and write. Keep it in `.env` so each copy of the app uses its own project.
+- The Google Maps key ships inside the app, so anyone can read it. Restrict it to your domains and to Maps JavaScript API and Places API (New), and set daily quotas and a budget alert (see [setup.md](setup.md)).
+- `.env`, `.firebaserc` and service account key files are ignored by git. `.env.example` holds placeholders only.
+
+## Photos and location
+
+Phone photos usually carry GPS coordinates in their EXIF data. Patina re-encodes every photo through a canvas before upload, which drops that metadata.

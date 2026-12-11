@@ -25,9 +25,9 @@ import {
 
 let env: RulesTestEnvironment;
 
-const KEVIN = { uid: 'kevin', email: 'kevin@example.com' };
-const SAM = { uid: 'sam', email: 'sam@example.com' };
-const EVE = { uid: 'eve', email: 'eve@example.com' };
+const OWNER = { uid: 'owner', email: 'owner@example.com' };
+const MEMBER = { uid: 'member', email: 'member@example.com' };
+const OUTSIDER = { uid: 'outsider', email: 'outsider@example.com' };
 
 function as(user: { uid: string; email: string }, verified = true): Firestore {
   return env
@@ -35,7 +35,7 @@ function as(user: { uid: string; email: string }, verified = true): Firestore {
     .firestore() as unknown as Firestore;
 }
 
-const newSpace = (ownerUid = KEVIN.uid, memberEmails = [KEVIN.email]) => ({
+const newSpace = (ownerUid = OWNER.uid, memberEmails = [OWNER.email]) => ({
   name: 'Our finds',
   ownerUid,
   memberEmails,
@@ -43,18 +43,18 @@ const newSpace = (ownerUid = KEVIN.uid, memberEmails = [KEVIN.email]) => ({
   updatedAt: serverTimestamp(),
 });
 
-/** Seeds a space owned by Kevin with Sam as a member, bypassing rules. */
+/** Seeds a space owned by OWNER with MEMBER as a member, bypassing rules. */
 async function seedSpace() {
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore() as unknown as Firestore;
     await setDoc(doc(db, 'spaces/s1'), {
       name: 'Our finds',
-      ownerUid: KEVIN.uid,
-      memberEmails: [KEVIN.email, SAM.email],
+      ownerUid: OWNER.uid,
+      memberEmails: [OWNER.email, MEMBER.email],
       createdAt: new Date(),
       updatedAt: new Date(),
     });
-    await setDoc(doc(db, 'spaces/s1/spots/p1'), { name: 'Barn', createdBy: KEVIN.uid });
+    await setDoc(doc(db, 'spaces/s1/spots/p1'), { name: 'Barn', createdBy: OWNER.uid });
   });
 }
 
@@ -69,7 +69,7 @@ beforeEach(() => env.clearFirestore());
 
 describe('creating a space', () => {
   it('allows a signed-in user to create a space they own and belong to', async () => {
-    await assertSucceeds(setDoc(doc(as(KEVIN), 'spaces/a'), newSpace()));
+    await assertSucceeds(setDoc(doc(as(OWNER), 'spaces/a'), newSpace()));
   });
 
   it('rejects unauthenticated users', async () => {
@@ -78,26 +78,26 @@ describe('creating a space', () => {
   });
 
   it('rejects unverified emails', async () => {
-    await assertFails(setDoc(doc(as(KEVIN, false), 'spaces/a'), newSpace()));
+    await assertFails(setDoc(doc(as(OWNER, false), 'spaces/a'), newSpace()));
   });
 
   it('rejects a space owned by someone else', async () => {
-    await assertFails(setDoc(doc(as(KEVIN), 'spaces/a'), newSpace(SAM.uid)));
+    await assertFails(setDoc(doc(as(OWNER), 'spaces/a'), newSpace(MEMBER.uid)));
   });
 
   it('rejects a space the creator is not a member of', async () => {
-    await assertFails(setDoc(doc(as(KEVIN), 'spaces/a'), newSpace(KEVIN.uid, [SAM.email])));
+    await assertFails(setDoc(doc(as(OWNER), 'spaces/a'), newSpace(OWNER.uid, [MEMBER.email])));
   });
 
   it('rejects unknown fields and bad names', async () => {
-    await assertFails(setDoc(doc(as(KEVIN), 'spaces/a'), { ...newSpace(), extra: true }));
-    await assertFails(setDoc(doc(as(KEVIN), 'spaces/b'), { ...newSpace(), name: '' }));
-    await assertFails(setDoc(doc(as(KEVIN), 'spaces/c'), { ...newSpace(), name: 'x'.repeat(81) }));
+    await assertFails(setDoc(doc(as(OWNER), 'spaces/a'), { ...newSpace(), extra: true }));
+    await assertFails(setDoc(doc(as(OWNER), 'spaces/b'), { ...newSpace(), name: '' }));
+    await assertFails(setDoc(doc(as(OWNER), 'spaces/c'), { ...newSpace(), name: 'x'.repeat(81) }));
   });
 
   it('rejects more than 20 members', async () => {
-    const many = [KEVIN.email, ...Array.from({ length: 20 }, (_, i) => `u${i}@x.com`)];
-    await assertFails(setDoc(doc(as(KEVIN), 'spaces/a'), newSpace(KEVIN.uid, many)));
+    const many = [OWNER.email, ...Array.from({ length: 20 }, (_, i) => `u${i}@x.com`)];
+    await assertFails(setDoc(doc(as(OWNER), 'spaces/a'), newSpace(OWNER.uid, many)));
   });
 });
 
@@ -105,19 +105,19 @@ describe('reading spaces', () => {
   beforeEach(seedSpace);
 
   it('lets members read and query their spaces', async () => {
-    await assertSucceeds(getDoc(doc(as(SAM), 'spaces/s1')));
+    await assertSucceeds(getDoc(doc(as(MEMBER), 'spaces/s1')));
     await assertSucceeds(
-      getDocs(query(collection(as(SAM), 'spaces'), where('memberEmails', 'array-contains', SAM.email))),
+      getDocs(query(collection(as(MEMBER), 'spaces'), where('memberEmails', 'array-contains', MEMBER.email))),
     );
   });
 
   it('blocks non-members', async () => {
-    await assertFails(getDoc(doc(as(EVE), 'spaces/s1')));
-    await assertFails(getDocs(collection(as(EVE), 'spaces')));
+    await assertFails(getDoc(doc(as(OUTSIDER), 'spaces/s1')));
+    await assertFails(getDocs(collection(as(OUTSIDER), 'spaces')));
   });
 
   it('matches email case-insensitively', async () => {
-    await assertSucceeds(getDoc(doc(as({ uid: 'sam', email: 'Sam@Example.com' }), 'spaces/s1')));
+    await assertSucceeds(getDoc(doc(as({ uid: 'member', email: 'Member@Example.com' }), 'spaces/s1')));
   });
 });
 
@@ -126,9 +126,9 @@ describe('changing a space', () => {
 
   it('lets the owner rename and add members', async () => {
     await assertSucceeds(
-      updateDoc(doc(as(KEVIN), 'spaces/s1'), {
+      updateDoc(doc(as(OWNER), 'spaces/s1'), {
         name: 'Renamed',
-        memberEmails: [KEVIN.email, SAM.email, EVE.email],
+        memberEmails: [OWNER.email, MEMBER.email, OUTSIDER.email],
         updatedAt: serverTimestamp(),
       }),
     );
@@ -136,23 +136,23 @@ describe('changing a space', () => {
 
   it('blocks a non-owner member from changing members', async () => {
     await assertFails(
-      updateDoc(doc(as(SAM), 'spaces/s1'), {
-        memberEmails: [KEVIN.email, SAM.email, EVE.email],
+      updateDoc(doc(as(MEMBER), 'spaces/s1'), {
+        memberEmails: [OWNER.email, MEMBER.email, OUTSIDER.email],
         updatedAt: serverTimestamp(),
       }),
     );
   });
 
   it('blocks the owner from transferring ownership or removing themselves', async () => {
-    await assertFails(updateDoc(doc(as(KEVIN), 'spaces/s1'), { ownerUid: SAM.uid, updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(as(OWNER), 'spaces/s1'), { ownerUid: MEMBER.uid, updatedAt: serverTimestamp() }));
     await assertFails(
-      updateDoc(doc(as(KEVIN), 'spaces/s1'), { memberEmails: [SAM.email], updatedAt: serverTimestamp() }),
+      updateDoc(doc(as(OWNER), 'spaces/s1'), { memberEmails: [MEMBER.email], updatedAt: serverTimestamp() }),
     );
   });
 
   it('only lets the owner delete', async () => {
-    await assertFails(deleteDoc(doc(as(SAM), 'spaces/s1')));
-    await assertSucceeds(deleteDoc(doc(as(KEVIN), 'spaces/s1')));
+    await assertFails(deleteDoc(doc(as(MEMBER), 'spaces/s1')));
+    await assertSucceeds(deleteDoc(doc(as(OWNER), 'spaces/s1')));
   });
 });
 
@@ -182,36 +182,36 @@ describe('spots', () => {
   beforeEach(seedSpace);
 
   it('lets any member read and create spots', async () => {
-    await assertSucceeds(getDoc(doc(as(SAM), 'spaces/s1/spots/p1')));
-    await assertSucceeds(setDoc(doc(as(SAM), 'spaces/s1/spots/p2'), newSpot(SAM.uid)));
+    await assertSucceeds(getDoc(doc(as(MEMBER), 'spaces/s1/spots/p1')));
+    await assertSucceeds(setDoc(doc(as(MEMBER), 'spaces/s1/spots/p2'), newSpot(MEMBER.uid)));
   });
 
   it('accepts a spot with tags', async () => {
-    await assertSucceeds(setDoc(doc(as(SAM), 'spaces/s1/spots/p2'), newSpot(SAM.uid, { tags: ['pyrex', 'mid century'] })));
+    await assertSucceeds(setDoc(doc(as(MEMBER), 'spaces/s1/spots/p2'), newSpot(MEMBER.uid, { tags: ['pyrex', 'mid century'] })));
   });
 
   it('accepts a minimal pin-drop spot with no place', async () => {
     await assertSucceeds(
-      setDoc(doc(as(SAM), 'spaces/s1/spots/p2'), newSpot(SAM.uid, { place: null, locationSource: 'gps', address: '' })),
+      setDoc(doc(as(MEMBER), 'spaces/s1/spots/p2'), newSpot(MEMBER.uid, { place: null, locationSource: 'gps', address: '' })),
     );
   });
 
   it('accepts a Google-linked spot that stores only the place ID', async () => {
     await assertSucceeds(
       setDoc(
-        doc(as(SAM), 'spaces/s1/spots/p2'),
-        newSpot(SAM.uid, { place: { provider: 'google', id: 'ChIJabc', fetchedAt: Timestamp.now() }, address: '' }),
+        doc(as(MEMBER), 'spaces/s1/spots/p2'),
+        newSpot(MEMBER.uid, { place: { provider: 'google', id: 'ChIJabc', fetchedAt: Timestamp.now() }, address: '' }),
       ),
     );
   });
 
   it('blocks non-members', async () => {
-    await assertFails(getDoc(doc(as(EVE), 'spaces/s1/spots/p1')));
-    await assertFails(setDoc(doc(as(EVE), 'spaces/s1/spots/p2'), newSpot(EVE.uid)));
+    await assertFails(getDoc(doc(as(OUTSIDER), 'spaces/s1/spots/p1')));
+    await assertFails(setDoc(doc(as(OUTSIDER), 'spaces/s1/spots/p2'), newSpot(OUTSIDER.uid)));
   });
 
   it('rejects a spot attributed to someone else', async () => {
-    await assertFails(setDoc(doc(as(SAM), 'spaces/s1/spots/p2'), newSpot(KEVIN.uid)));
+    await assertFails(setDoc(doc(as(MEMBER), 'spaces/s1/spots/p2'), newSpot(OWNER.uid)));
   });
 
   it.each([
@@ -231,28 +231,28 @@ describe('spots', () => {
     ['a place without an id', { place: { provider: 'osm', fetchedAt: Timestamp.now() } }],
     ['a client-set createdAt', { createdAt: Timestamp.now() }],
   ])('rejects %s', async (_label, overrides) => {
-    await assertFails(setDoc(doc(as(SAM), 'spaces/s1/spots/p2'), newSpot(SAM.uid, overrides)));
+    await assertFails(setDoc(doc(as(MEMBER), 'spaces/s1/spots/p2'), newSpot(MEMBER.uid, overrides)));
   });
 
   it('lets any member edit a spot but not change who created it', async () => {
-    await assertSucceeds(setDoc(doc(as(KEVIN), 'spaces/s1/spots/p2'), newSpot(KEVIN.uid)));
+    await assertSucceeds(setDoc(doc(as(OWNER), 'spaces/s1/spots/p2'), newSpot(OWNER.uid)));
     await assertSucceeds(
-      updateDoc(doc(as(SAM), 'spaces/s1/spots/p2'), { notes: 'Great booths', rating: 4, updatedAt: serverTimestamp() }),
+      updateDoc(doc(as(MEMBER), 'spaces/s1/spots/p2'), { notes: 'Great booths', rating: 4, updatedAt: serverTimestamp() }),
     );
     await assertFails(
-      updateDoc(doc(as(SAM), 'spaces/s1/spots/p2'), { createdBy: SAM.uid, updatedAt: serverTimestamp() }),
+      updateDoc(doc(as(MEMBER), 'spaces/s1/spots/p2'), { createdBy: MEMBER.uid, updatedAt: serverTimestamp() }),
     );
   });
 
   it('lets a member delete a spot', async () => {
-    await assertSucceeds(deleteDoc(doc(as(SAM), 'spaces/s1/spots/p1')));
+    await assertSucceeds(deleteDoc(doc(as(MEMBER), 'spaces/s1/spots/p1')));
   });
 
   it('cuts off a removed member', async () => {
     await assertSucceeds(
-      updateDoc(doc(as(KEVIN), 'spaces/s1'), { memberEmails: [KEVIN.email], updatedAt: serverTimestamp() }),
+      updateDoc(doc(as(OWNER), 'spaces/s1'), { memberEmails: [OWNER.email], updatedAt: serverTimestamp() }),
     );
-    await assertFails(getDoc(doc(as(SAM), 'spaces/s1/spots/p1')));
+    await assertFails(getDoc(doc(as(MEMBER), 'spaces/s1/spots/p1')));
   });
 });
 
@@ -274,13 +274,13 @@ describe('photos', () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore() as unknown as Firestore;
       await setDoc(doc(db, SPOT), {
-        ...newSpot(KEVIN.uid),
+        ...newSpot(OWNER.uid),
         photoCount: count,
         createdAt: Timestamp.now(),
         updatedAt: Timestamp.now(),
       });
       for (let i = 0; i < count; i++) {
-        await setDoc(doc(db, `${SPOT}/photos/ph${i}`), { ...photo(KEVIN.uid), createdAt: Timestamp.now() });
+        await setDoc(doc(db, `${SPOT}/photos/ph${i}`), { ...photo(OWNER.uid), createdAt: Timestamp.now() });
       }
     });
   }
@@ -301,32 +301,32 @@ describe('photos', () => {
 
   it('lets a member add a photo that bumps the count by one', async () => {
     await seedPhotos(0);
-    await assertSucceeds(addPhoto(as(SAM), 'new', photo(SAM.uid, { caption: 'Pyrex booth' })));
+    await assertSucceeds(addPhoto(as(MEMBER), 'new', photo(MEMBER.uid, { caption: 'Pyrex booth' })));
   });
 
   it('accepts a full-size photo (the size real compression produces)', async () => {
     await seedPhotos(0);
     // About what a 12 MP photo compresses to (see src/photos/compress.ts), with real base64 characters.
     const body = 'AbC+/9xyz'.repeat(42000);
-    await assertSucceeds(addPhoto(as(SAM), 'big', photo(SAM.uid, { dataUrl: `data:image/jpeg;base64,${body}==` })));
+    await assertSucceeds(addPhoto(as(MEMBER), 'big', photo(MEMBER.uid, { dataUrl: `data:image/jpeg;base64,${body}==` })));
   });
 
   it('rejects a photo without the count change, or with the wrong change', async () => {
     await seedPhotos(0);
-    await assertFails(addPhoto(as(SAM), 'a', photo(SAM.uid), null));
-    await assertFails(addPhoto(as(SAM), 'b', photo(SAM.uid), 2));
+    await assertFails(addPhoto(as(MEMBER), 'a', photo(MEMBER.uid), null));
+    await assertFails(addPhoto(as(MEMBER), 'b', photo(MEMBER.uid), 2));
   });
 
   it('enforces the 12-photo cap', async () => {
     await seedPhotos(11);
-    await assertSucceeds(addPhoto(as(SAM), 'twelfth', photo(SAM.uid)));
-    await assertFails(addPhoto(as(SAM), 'thirteenth', photo(SAM.uid)));
+    await assertSucceeds(addPhoto(as(MEMBER), 'twelfth', photo(MEMBER.uid)));
+    await assertFails(addPhoto(as(MEMBER), 'thirteenth', photo(MEMBER.uid)));
   });
 
   it('blocks non-members', async () => {
     await seedPhotos(1);
-    await assertFails(getDoc(doc(as(EVE), `${SPOT}/photos/ph0`)));
-    await assertFails(addPhoto(as(EVE), 'x', photo(EVE.uid)));
+    await assertFails(getDoc(doc(as(OUTSIDER), `${SPOT}/photos/ph0`)));
+    await assertFails(addPhoto(as(OUTSIDER), 'x', photo(OUTSIDER.uid)));
   });
 
   it.each([
@@ -336,27 +336,27 @@ describe('photos', () => {
     ['a long caption', { caption: 'x'.repeat(201) }],
     ['a fractional width', { width: 10.5 }],
     ['an unknown field', { thumb: 'x' }],
-    ['someone else as author', { createdBy: KEVIN.uid }],
+    ['someone else as author', { createdBy: OWNER.uid }],
   ])('rejects %s', async (_label, over) => {
     await seedPhotos(0);
-    await assertFails(addPhoto(as(SAM), 'x', photo(SAM.uid, over)));
+    await assertFails(addPhoto(as(MEMBER), 'x', photo(MEMBER.uid, over)));
   });
 
   it('allows caption edits only', async () => {
     await seedPhotos(1);
-    await assertSucceeds(updateDoc(doc(as(SAM), `${SPOT}/photos/ph0`), { caption: 'Great find' }));
-    await assertFails(updateDoc(doc(as(SAM), `${SPOT}/photos/ph0`), { dataUrl: jpeg(50) }));
+    await assertSucceeds(updateDoc(doc(as(MEMBER), `${SPOT}/photos/ph0`), { caption: 'Great find' }));
+    await assertFails(updateDoc(doc(as(MEMBER), `${SPOT}/photos/ph0`), { dataUrl: jpeg(50) }));
   });
 
   it('requires the count to drop when a photo is deleted', async () => {
     await seedPhotos(2);
-    await assertFails(removePhoto(as(SAM), 'ph0', null));
-    await assertSucceeds(removePhoto(as(SAM), 'ph0'));
+    await assertFails(removePhoto(as(MEMBER), 'ph0', null));
+    await assertSucceeds(removePhoto(as(MEMBER), 'ph0'));
   });
 
   it('allows deleting a spot with 12 photos in one batch', async () => {
     await seedPhotos(12);
-    const db = as(SAM);
+    const db = as(MEMBER);
     const batch = writeBatch(db);
     for (let i = 0; i < 12; i++) batch.delete(doc(db, `${SPOT}/photos/ph${i}`));
     batch.delete(doc(db, SPOT));

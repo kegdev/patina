@@ -1,51 +1,36 @@
 # Research notes
 
-Background gathered while planning. Nothing here is a requirement. See [decisions.md](decisions.md) for what was decided.
+Background checked while planning. [decisions.md](decisions.md) records what was decided.
 
-## Requirements from the owner
+## Requirements
 
-- Note antiquing and vintage sale locations on a map, with notes and tags.
-- Works online and offline.
-- Send a location to Google Maps or Apple Maps. Show both so the user chooses.
-- Google authentication.
-- Lightweight and easy to use on mobile.
-- Hosted on GitHub Pages, following the Hearth setup.
-- Used by two people (owner and spouse) with separate accounts.
-- Public repo, so it must not be hardcoded to the owner's backend. Forks bring their own database.
-- Photos supported, for finds and interesting booths.
-- Docs go in `/docs` only. No `.ai` folders.
-
-## What Hearth does (`e:\repos\hearth`)
-
-- Vite, React 19 and TypeScript, with Bootstrap and React Bootstrap, React Router and Zustand.
-- Firebase Auth (Google) and Firestore. With no Firebase env vars it runs in a local demo mode.
-- `vite-plugin-pwa` with Workbox for offline use. The app shell is precached, with a `navigateFallback` to `index.html`.
-- GitHub Actions workflow deploys to GitHub Pages on push to `main`. It serves from a custom domain (`hearth.keg.dev`), so the base path is `/`.
-- Images are compressed in the browser (`browser-image-compression`). The `base64OptimizationService` file suggests photos are stored as base64 in Firestore. I did not confirm this by reading the upload code.
-- Has an admin approval flow for new users and keeps its docs in `.ai/`. Patina uses neither.
-- Its Jest CI job is commented out with a note about `import.meta` issues.
-
-## Names considered
-
-Patina (chosen), Rummage, Pickpin, Dibs, Curio, Stoop. Rummage was the runner-up.
-
-## Google Maps API
-
-- Needs a billing account on the Google Cloud project. The old $200 monthly credit was replaced by free usage caps per SKU. The pricing page's example tiers show the first 10,000 events at $0. I did not confirm the exact cap for map loads.
-- Sources: [pricing list](https://developers.google.com/maps/billing-and-pricing/pricing?hl=en), [billing FAQ](https://developers.google.com/maps/billing-and-pricing/faq).
-- Not used in v1 because every fork would need its own billing account.
+- Note antiquing and vintage sale locations on a map, with notes, tags and photos.
+- Work online and offline, and be easy to use on a phone.
+- Send a location to Google Maps or Apple Maps, with both offered.
+- Sign in with Google.
+- Let two people with separate accounts share one set of spots.
+- Keep the repo public and free of any one person's backend, so each copy brings its own database.
 
 ## Firebase Storage
 
-- Since the September 2024 change, Cloud Storage for Firebase requires the Blaze (pay as you go) plan. On Spark, bucket calls return errors. Free usage still exists on Blaze.
-- Source: [Firebase Storage FAQ](https://firebase.google.com/docs/storage/faqs-storage-changes-announced-sept-2024).
-- This is why photos are stored in Firestore.
+Since September 2024, Cloud Storage for Firebase requires the Blaze (pay as you go) plan. On the free Spark plan, storage calls return errors. Patina stores compressed photos in Firestore instead. Source: [Firebase Storage FAQ](https://firebase.google.com/docs/storage/faqs-storage-changes-announced-sept-2024).
 
-## Not verified yet
+## Google Maps Platform
 
-Checked from memory, not from a source, so confirm before relying on them:
-- Firestore Spark-plan free quotas: about 1 GiB stored, 50k reads and 20k writes per day (quoted in [data-model.md](data-model.md)).
-- OSM tile usage policy forbidding bulk prefetching, and its attribution requirements.
-- Nominatim usage limits.
-- Whether `signInWithPopup` works reliably in installed iOS PWAs.
-- Compression target of 100 to 200 KB per photo at 1024 px.
+Google Maps Platform needs a billing account on the Google Cloud project. Each SKU has a free monthly usage cap, for example 10,000 Dynamic Maps loads and 10,000 Places autocomplete requests. Sources: [pricing list](https://developers.google.com/maps/billing-and-pricing/pricing), [billing FAQ](https://developers.google.com/maps/billing-and-pricing/faq).
+
+The terms of service matter for how Patina uses the data:
+
+- Section 3.2.3(e) of the [terms](https://cloud.google.com/maps-platform/terms) forbids showing Places content on a non-Google map. That is why the map and the search both come from Google.
+- The [Places policies](https://developers.google.com/maps/documentation/places/web-service/policies) allow storing place IDs indefinitely and caching Places coordinates for up to 30 days, and say not to copy and save business names or addresses. [decisions.md](decisions.md) #20 records how Patina handles this.
+
+## OpenStreetMap search trial
+
+During phase 2, place search used Photon over OpenStreetMap data, with a Leaflet map. OpenStreetMap found well-known antique malls but missed most small shops. "The Olde Marketplace" in Sylacauga, AL, for example, was not in OpenStreetMap at all, while Google found it on the first try. Patina switched to Google for the map and search.
+
+## Not verified
+
+These came from general knowledge, not from a source. Confirm them before relying on them:
+
+- Firestore Spark-plan quotas of about 1 GiB stored, 50,000 reads and 20,000 writes per day.
+- Whether Google sign-in with a popup works reliably in an app installed to the iOS home screen.

@@ -15,7 +15,7 @@ describe('normalizeEmail', () => {
 });
 
 describe('isValidEmail', () => {
-  it.each(['a@b.co', 'kevin@keg.dev'])('accepts %s', (e) => expect(isValidEmail(e)).toBe(true));
+  it.each(['a@b.co', 'owner@example.com'])('accepts %s', (e) => expect(isValidEmail(e)).toBe(true));
   it.each(['', 'nope', 'a@b', 'a b@c.com'])('rejects %s', (e) => expect(isValidEmail(e)).toBe(false));
 });
 
@@ -31,9 +31,9 @@ describe('validateSpaceName', () => {
 
 describe('addMember', () => {
   it('adds a normalized email', () => {
-    expect(addMember(['kevin@keg.dev'], ' Sam@Example.com')).toEqual({
+    expect(addMember(['owner@example.com'], ' Sam@Example.com')).toEqual({
       ok: true,
-      value: ['kevin@keg.dev', 'sam@example.com'],
+      value: ['owner@example.com', 'sam@example.com'],
     });
   });
   it('rejects duplicates regardless of case', () => {
@@ -50,12 +50,12 @@ describe('addMember', () => {
 
 describe('removeMember', () => {
   it('removes a member', () => {
-    expect(removeMember(['kevin@keg.dev', 'sam@x.com'], 'Sam@x.com', 'kevin@keg.dev')).toEqual({
+    expect(removeMember(['owner@example.com', 'sam@x.com'], 'Sam@x.com', 'owner@example.com')).toEqual({
       ok: true,
-      value: ['kevin@keg.dev'],
+      value: ['owner@example.com'],
     });
   });
   it('refuses to remove the owner', () => {
-    expect(removeMember(['kevin@keg.dev'], 'kevin@keg.dev', 'Kevin@keg.dev').ok).toBe(false);
+    expect(removeMember(['owner@example.com'], 'owner@example.com', 'Owner@example.com').ok).toBe(false);
   });
 });

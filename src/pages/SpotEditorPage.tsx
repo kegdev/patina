@@ -155,8 +155,8 @@ function SpotForm({ spaceId, existing, tapped, tappedPlaceId, knownTags }: FormP
   }, []);
 
   // Links a Google place and fills in the name, address and a guessed type.
-  // Fields the user already typed are kept. (Storing Google's name and address is an
-  // owner decision; see docs/decisions.md #20.)
+  // Fields the user already typed are kept. Storing Google's name and address is a
+  // deliberate trade-off against Google's Places policies; see docs/decisions.md #20.
   async function linkPlace(id: string, provider: 'osm' | 'google' = 'google') {
     setResolving(true);
     setLocationNote(null);

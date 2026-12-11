@@ -1,17 +1,83 @@
 # Patina
 
-A lightweight, mobile-first app for noting antiquing and vintage sale locations on a map, with notes, tags and photos. It works online and offline, installs as a PWA, and is hosted on GitHub Pages.
+Patina is a small web app for keeping track of antique shops, antique malls, flea markets, thrift stores, estate sales and yard sales. You save spots on a map, add notes, tags, a rating and photos, and share them with the people you go antiquing with. It runs in the browser, installs to a phone's home screen, and keeps working when you lose signal in the back of a barn.
 
-**Status:** planning. No code yet. See [docs/](docs/README.md).
+## Features
 
-## What it does
+- Save a spot from your GPS position, by tapping the map, by tapping a business on the Google map, or by searching Google Places. Picking a place fills in its name and address.
+- Add notes, tags, a 1 to 5 rating, a sale date for estate and yard sales, and up to 12 photos. Photos are compressed on the phone, and their GPS metadata is removed.
+- Browse on a map or in a list. Search by name, address, notes or tag, filter by tag or type, and sort by recent, nearest, rating or name.
+- Open any spot in Google Maps or Apple Maps for directions.
+- Share a space with other people by adding their Google email. Each person signs in with their own account, and only members can read a space.
+- Use it offline. Your spots, and the photos of spots you've opened, stay on the device. New spots and edits sync when you're back online, and a badge in the header shows anything still waiting to upload.
+- Light and dark themes follow your system setting.
 
-- Drop a pin for an antique mall, estate sale, thrift store, flea market or yard sale.
-- Add notes, tags and photos (good booths, finds, prices, hours).
-- Open any spot in Google Maps or Apple Maps. Both buttons are always shown.
-- Share one set of spots with other people (for example, a spouse), each signed in with their own Google account.
-- Works offline. Changes sync when the connection returns.
+## Built with
 
-## Bring your own backend
+- React 19, TypeScript and Vite
+- Firebase Authentication (Google sign-in) and Cloud Firestore with its offline cache
+- Google Maps JavaScript API and Places API (New)
+- vite-plugin-pwa (Workbox) for installing and offline use
+- Vitest and Testing Library, plus Firestore security rules tests that run against the Firebase emulator
 
-Patina is built to be forked. Nothing is tied to one Firebase project. You create your own Firebase project (free Spark plan), put its config in env vars, and deploy. See [docs/setup.md](docs/setup.md).
+Photos are stored in Firestore rather than Cloud Storage, so the app runs on Firebase's free Spark plan. Cloud Storage now requires the paid Blaze plan.
+
+## Run your own copy
+
+Patina isn't tied to one backend. Each copy brings its own Firebase project and Google Maps key, and nothing project-specific is committed. You'll need:
+
+- A Firebase project on the free Spark plan, with Google sign-in and Firestore turned on.
+- A Google Maps Platform API key, in a separate Google Cloud project with billing enabled. Personal use normally stays inside Google's free monthly usage.
+- Node.js 22 or newer. Java 21 or newer is needed only to run the rules tests.
+
+```sh
+git clone https://github.com/kegdev/patina.git
+cd patina
+npm install
+cp .env.example .env   # fill in your Firebase and Google Maps values
+npm run dev
+```
+
+[docs/setup.md](docs/setup.md) walks through creating the Firebase project and the Maps key, deploying the security rules, and hosting the app on Firebase Hosting.
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the dev server at http://localhost:5173 |
+| `npm run build` | Typecheck and build to `dist/` |
+| `npm test` | Run the unit and component tests |
+| `npm run test:rules` | Run the Firestore rules tests in the emulator (needs Java) |
+| `npm run rules:deploy` | Deploy `firestore.rules` to your Firebase project |
+| `npm run deploy:preview` | Build and deploy to your Firebase Hosting site |
+
+## Project layout
+
+```text
+src/
+  pages/       Screens: map, list, spot details, spot editor, space settings
+  components/  Shared UI such as the filter bar, tag input and spot list
+  map/         Map component, with the Google Maps implementation behind it
+  search/      Place search, with the Google Places implementation behind it
+  photos/      Photo compression, grid and viewer
+  sync/        Save tracking, the sync badge and error messages
+  pwa/         Install banner and update notice
+  services/    Firestore reads and writes for spaces, spots and photos
+firestore.rules   Who can read and write what, with field validation
+tests/rules/      Tests for those rules
+docs/             Plan, architecture, data model, security, setup and decisions
+```
+
+## Documentation
+
+- [Setup](docs/setup.md): create the backend and deploy your own copy
+- [Architecture](docs/architecture.md): how the app is put together and how offline works
+- [Data model](docs/data-model.md): Firestore collections and fields
+- [Security](docs/security.md): the sharing model and the security rules
+- [Decisions](docs/decisions.md): what was decided and why
+
+Patina follows the setup of [Hearth](https://github.com/kegdev/hearth), a home inventory app by the same author.
+
+## License
+
+[MIT](LICENSE)

@@ -2,12 +2,10 @@
 
 | Doc | Contents |
 |---|---|
-| [plan.md](plan.md) | Goals, scope, phases, open questions |
-| [architecture.md](architecture.md) | Stack, structure, offline strategy, map layer, deployment |
+| [setup.md](setup.md) | Create your own Firebase project and Maps key, then run and deploy the app |
+| [architecture.md](architecture.md) | Stack, code layout, offline behavior, the map and search layers, hosting |
 | [data-model.md](data-model.md) | Firestore collections and fields |
-| [security.md](security.md) | Auth, sharing model, draft Firestore rules |
-| [setup.md](setup.md) | How a fork sets up its own Firebase project and deploys |
-| [decisions.md](decisions.md) | Decisions made, with reasons |
-| [research.md](research.md) | Owner requirements, Hearth findings, sources, and unverified claims |
-
-Docs live only in `/docs`. This project does not use `.ai` or similar folders.
+| [security.md](security.md) | Sign-in, the sharing model and the Firestore rules |
+| [decisions.md](decisions.md) | Each decision and the reason for it |
+| [plan.md](plan.md) | Goals, scope and the build phases |
+| [research.md](research.md) | Background checked while planning, with sources |

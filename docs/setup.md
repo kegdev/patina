@@ -1,49 +1,49 @@
-# Setup (for forks)
+# Setup
 
-Status: outline. Fill in exact commands and screenshots during phase 6, after testing from a clean clone.
+These steps create your own Firebase project and Google Maps key, then run and deploy your own copy of Patina. Nothing in the repo points at anyone else's backend.
 
 ## Prerequisites
 
 - Node.js 22 or newer
 - A Google account
-- A GitHub account (for Pages hosting)
-- Java 21 or newer, only to run the Firestore rules tests (`npm run test:rules`)
+- Java 21 or newer, only for the Firestore rules tests (`npm run test:rules`)
 
 ## 1. Create a Firebase project
 
-1. In the [Firebase console](https://console.firebase.google.com), create a project. Stay on the free **Spark** plan.
-2. Add a **Web app** and copy its config values.
-3. **Authentication:** open Authentication (direct link: `https://console.firebase.google.com/project/<project-id>/authentication`) and click **Get started**. Then, on **Sign-in method**, enable **Google**. Until you click Get started, the sign-in popup opens and closes at once, and the auth config API returns `CONFIGURATION_NOT_FOUND`.
-4. **Firestore:** create a database in production mode. You deploy the rules from the CLI in step 3 of the local setup.
-5. **Authorized domains:** under Authentication settings, add your deployed domain (for example `youruser.github.io` or your custom domain). `localhost` is there by default. You can wait until you deploy.
+1. In the [Firebase console](https://console.firebase.google.com), create a project. Stay on the free Spark plan.
+2. Add a Web app and copy its config values. You'll put them in `.env` in step 3.
+3. Open Authentication (`https://console.firebase.google.com/project/<project-id>/authentication`) and click Get started. Then, under Sign-in method, enable Google. Until you click Get started, the sign-in popup opens and closes at once, and the app shows `auth/configuration-not-found`.
+4. Create a Firestore database in production mode. You'll deploy the rules in step 3.
 
-Do not enable Cloud Storage. Patina does not use it.
+Don't enable Cloud Storage. Patina doesn't use it.
 
 ## 2. Create a Google Maps Platform key
 
-Patina uses Google Maps for the map and Google Places for search, so a key is required.
+Patina uses Google Maps for the map and Google Places for search, so it needs a key.
 
-1. In the [Google Cloud console](https://console.cloud.google.com), create a **separate project** (for example `patina-maps`). Do not use the Firebase project. Linking billing to it can move Firebase off the Spark plan.
-2. Under **Billing**, link a billing account. Light personal use stays inside the free monthly caps.
-3. Under **APIs & Services > Library**, enable **Maps JavaScript API** and **Places API (New)**.
-4. Under **APIs & Services > Credentials**, create an **API key**.
+1. In the [Google Cloud console](https://console.cloud.google.com), create a separate project, for example `patina-maps`. Don't use the Firebase project: linking a billing account to it can move Firebase off the Spark plan.
+2. Under Billing, link a billing account. Personal use normally stays inside the free monthly usage.
+3. Under APIs & Services > Library, enable Maps JavaScript API and Places API (New).
+4. Under APIs & Services > Credentials, create an API key.
 5. Restrict the key:
-   - **Application restrictions:** Websites. Add `http://localhost:5173/*` now, and your deployed origin (for example `https://patina.example.com/*`) at launch.
-   - **API restrictions:** only Maps JavaScript API and Places API (New).
-6. Under **Billing > Budgets & alerts**, add a small budget with email alerts. On each API's **Quotas** page, lower the daily request limit (for example 500).
+   - Application restrictions: Websites. Add `http://localhost:5173/*`. Add your hosting domains when you deploy (step 4).
+   - API restrictions: only Maps JavaScript API and Places API (New).
+6. Under Billing > Budgets & alerts, add a small budget with email alerts. On each API's Quotas page, lower the daily request limit, for example to 500.
 
-## 3. Configure locally
+Optionally, create a map ID under Google Maps Platform > Map Management and set it as `VITE_GOOGLE_MAPS_MAP_ID`. Without one, the app uses `DEMO_MAP_ID`, which Google provides for development.
 
-```
-git clone <your fork>
+## 3. Run it locally
+
+```sh
+git clone https://github.com/kegdev/patina.git
 cd patina
 npm install
 cp .env.example .env
 ```
 
-Fill in `.env` with the Firebase values:
+Fill in `.env`:
 
-```
+```sh
 VITE_FIREBASE_API_KEY=
 VITE_FIREBASE_AUTH_DOMAIN=
 VITE_FIREBASE_PROJECT_ID=
@@ -51,54 +51,39 @@ VITE_FIREBASE_STORAGE_BUCKET=
 VITE_FIREBASE_MESSAGING_SENDER_ID=
 VITE_FIREBASE_APP_ID=
 VITE_GOOGLE_MAPS_API_KEY=
+VITE_GOOGLE_MAPS_MAP_ID=    # optional
 ```
 
-Optional:
+`.env` is ignored by git, so your values stay on your machine.
 
-```
-VITE_BASE_PATH=/            # use /<repo>/ for a project Pages site
-VITE_GOOGLE_MAPS_MAP_ID=    # map ID from Google Maps Platform > Map Management. Defaults to DEMO_MAP_ID
-```
+Deploy the Firestore rules with the Firebase CLI, which is installed as a dev dependency:
 
-Deploy the Firestore rules with the Firebase CLI (installed as a dev dependency):
-
-```
+```sh
 npx firebase login
-npx firebase use --add          # pick your Firebase project, alias "default"
+npx firebase use --add      # pick your Firebase project and name it "default"
 npm run rules:deploy
 ```
 
-`firebase use --add` writes `.firebaserc`, which is git-ignored so each fork keeps its own project.
+`firebase use --add` writes `.firebaserc`, which is also ignored by git.
 
-Run `npm run dev`.
+Then run `npm run dev` and open http://localhost:5173.
 
-To run the rules tests against the local emulator (needs Java 21+): `npm run test:rules`.
+To test the rules against the local emulator, run `npm run test:rules`. It needs Java 21 or newer.
 
-## 4. Test on a phone (Firebase Hosting)
+## 4. Deploy to Firebase Hosting
 
-Phones can't open `localhost`, and GPS needs HTTPS. Deploy a test copy to your project's free Firebase Hosting site:
+Firebase Hosting is free on the Spark plan and serves the app over HTTPS. A phone needs HTTPS for GPS.
 
-1. Add `https://<project-id>.web.app/*` to the Google key's website restrictions. Firebase Auth already authorizes that domain.
+1. Add `https://<project-id>.web.app/*` to the Google key's website restrictions. Firebase Authentication already authorizes that domain.
 2. Run `npm run deploy:preview`. It builds with your `.env` and deploys `dist/` to `https://<project-id>.web.app`.
 
-Anyone with the URL can load the app shell. Data is still limited to signed-in members by the Firestore rules.
+Anyone with the URL can load the app itself, but the Firestore rules limit every space's data to its members.
 
-## 5. Deploy to GitHub Pages
+## 5. Use your own domain (optional)
 
-1. In the repo settings, set Pages source to **GitHub Actions**.
-2. Add the `VITE_FIREBASE_*` and `VITE_GOOGLE_MAPS_API_KEY` values as repository **variables** (Settings > Secrets and variables > Actions > Variables).
-3. Run the **Deploy to GitHub Pages** workflow from the Actions tab. It is manual-only by default.
-4. If you use a custom domain, configure DNS, add the domain under Settings > Pages, and add a `CNAME` step or file (see the launch checklist).
-
-## Launch checklist (patina.keg.dev)
-
-Held until v1 is done. The DNS CNAME `patina` → `kegdev.github.io` is already in place.
-
-1. Enable Pages with the **GitHub Actions** source and set the custom domain to `patina.keg.dev`. Turn on **Enforce HTTPS** once the certificate is issued.
-2. Add `patina.keg.dev` to Firebase **Authentication > Settings > Authorized domains**.
-3. Add `https://patina.keg.dev/*` to the Google key's website restrictions.
-4. Add the env values as repository variables.
-5. In `.github/workflows/deploy.yml`, add a push trigger on `main` (ignoring `docs/**` and `*.md`) and a step that writes `patina.keg.dev` to `dist/CNAME`.
+1. In the Firebase console, open Hosting and click Add custom domain. Follow its steps to add the DNS records it gives you at your domain's DNS provider.
+2. Add the domain under Authentication > Settings > Authorized domains.
+3. Add `https://<your-domain>/*` to the Google key's website restrictions.
 
 ## 6. First use
 

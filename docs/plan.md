@@ -3,43 +3,42 @@
 ## Goals
 
 1. Save a place in a few taps from a phone, even with no signal.
-2. Find it again by map, tag or text search.
-3. Hand it off to Google Maps or Apple Maps for navigation.
+2. Find it again by map, tag, type or text search.
+3. Hand it off to Google Maps or Apple Maps for directions.
 4. Share a set of spots between a few people with separate Google accounts.
-5. Stay small and fast. Anyone can fork it and run it on their own free Firebase project.
+5. Stay small enough to run on Firebase's free plan, so anyone can run their own copy.
 
-## Non-goals (v1)
+## Out of scope for v1
 
-- Route planning or multi-stop trips. Navigation is handed to the user's maps app.
+- Route planning or trips with several stops. Directions are handed to the phone's maps app.
 - Public sharing or social features.
-- Working without a Google key. Forks need a Google Cloud billing account (see [decisions.md](decisions.md), #7).
-- Firebase Storage. It needs the paid Blaze plan, so photos go in Firestore (see [decisions.md](decisions.md)).
+- Running without a Google Maps key. Each copy needs a Google Cloud billing account (see [decisions.md](decisions.md) #7).
+- Cloud Storage, which needs the paid Blaze plan. Photos go in Firestore instead (see [decisions.md](decisions.md) #9).
 
-## Core features (v1)
+## Features in v1
 
-- **Map view:** Google Maps. Pins for every spot. Tap a pin to see a summary card. Tap a business on the map to save it.
-- **Add spot:** Pin from current GPS location, by tapping the map, or by entering coordinates or an address. Fields: name, type, notes, tags, optional rating, optional hours.
-- **Tags:** Free-form, with suggestions from existing tags. Filter the map and list by tag.
-- **Photos:** Take or choose photos. Compress on the device, then attach them to a spot with an optional caption.
-- **Open in maps:** "Google Maps" and "Apple Maps" buttons on every spot. See [architecture.md](architecture.md#map-handoff).
-- **List view:** Searchable and filterable list, sorted by distance or recently updated.
-- **Spaces:** A space is a shared set of spots. Members are added by Google email.
-- **Auth:** Google sign-in through Firebase Auth.
-- **Offline:** Reads and writes work offline, and sync later. The app shell is installable as a PWA.
+- Map view with a pin for every spot. Tap a pin for a summary card, or tap a business on the map to save it.
+- Add a spot from your GPS position, a map tap, typed coordinates or a Google Places search. Each spot has a name, type, address, notes, tags, an optional rating and an optional sale date.
+- Free-form tags, with suggestions from tags already in use.
+- Up to 12 photos per spot, compressed on the device, with optional captions.
+- Google Maps and Apple Maps buttons on every spot (see [architecture.md](architecture.md#map-handoff)).
+- A list view with text search, tag and type filters, and sorting by recent, nearest, rating or name.
+- Spaces: a shared set of spots, with members added by Google email.
+- Google sign-in.
+- Offline reads and writes that sync later, and an app that installs to the home screen.
 
 ## Phases
 
-| Phase | Outcome |
-|---|---|
-| 0. Scaffold | Vite, React and TypeScript app with PWA config, env handling, and a manual-only GitHub Pages workflow. Nothing goes live until v1 is done |
-| 1. Auth and spaces | Google sign-in, create a space, add members by email, Firestore rules |
-| 2. Map and spots | Google map, add, edit and delete spots, geolocation, Google place search, open-in-maps buttons, delete space |
-| 3. Tags and search | Tag input with suggestions, a list view (sorted by recently updated, nearest or name), text search, and tag filters shared by the map and the list |
-| 4. Photos | Take or choose up to 12 photos per spot, compressed on the device. View them in a full-screen viewer (swipe or arrow keys), add or edit captions, and delete |
-| 5. Offline polish | Sync status badge and save-error messages, update notice, install banner, pages loaded on demand, offline app shell verified |
-| 6. Open-source readiness | Setup guide tested from a clean fork, `.env.example`, LICENSE, screenshots |
+| Phase | Outcome | Status |
+|---|---|---|
+| 0. Scaffold | Vite, React and TypeScript app with PWA config and environment handling | Done |
+| 1. Auth and spaces | Google sign-in, spaces, members by email, Firestore rules with emulator tests | Done |
+| 2. Map and spots | Google map, add, edit and delete spots, GPS, Google place search, map links, deleting a space | Done |
+| 3. Tags and search | Tag input with suggestions, the list view, text search, tag and type filters, sorting | Done |
+| 4. Photos | Up to 12 compressed photos per spot, a full-screen viewer, captions, delete | Done |
+| 5. Offline polish | Sync badge and save errors, update notice, install banner, pages loaded on demand | Done |
+| 6. Open-source readiness | Public README and docs, setup tested from a fresh clone, screenshots | In progress |
 
 ## Open questions
 
-- **Mobile sign-in flow:** Popup vs redirect sign-in on iOS Safari and installed PWAs. Test early in phase 1.
-- **Initial bundle size:** 272.5 KB gzipped after phase 5. The target is relaxed to about 275 KB (see [decisions.md](decisions.md) #35).
+- Google sign-in with a popup on iOS Safari, and in an app installed to the iOS home screen, hasn't been tested yet.
