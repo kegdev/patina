@@ -141,7 +141,11 @@ function SpaceMap({ space }: { space: Space }) {
       {selected && (
         <section className="sheet" aria-label={selected.name}>
           <div className="bar">
-            <h2>{selected.name}</h2>
+            <h2>
+              <Link className="sheet-title" to={`${base}/spots/${selected.id}`}>
+                {selected.name}
+              </Link>
+            </h2>
             <button className="link" onClick={() => setSelectedId(null)} aria-label="Close">
               Close
             </button>
@@ -164,7 +168,10 @@ function SpaceMap({ space }: { space: Space }) {
             name={selected.name}
             googlePlaceId={selected.place?.provider === 'google' ? selected.place.id : undefined}
           />
-          <Link to={`${base}/spots/${selected.id}`}>Details</Link>
+          {/* Full width at the bottom of the card, where either thumb reaches it. */}
+          <Link className="button primary sheet-primary" to={`${base}/spots/${selected.id}`}>
+            View details
+          </Link>
         </section>
       )}
 

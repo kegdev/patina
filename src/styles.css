@@ -419,6 +419,18 @@ button:disabled {
   margin: 0;
 }
 
+.sheet-title {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+/* The card's main action: full width, at the bottom, easy to reach with either thumb. */
+.sheet-primary {
+  width: 100%;
+  min-height: 48px;
+  font-weight: 600;
+}
+
 .user-dot {
   width: 16px;
   height: 16px;
