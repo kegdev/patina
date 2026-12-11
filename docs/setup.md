@@ -74,7 +74,16 @@ Run `npm run dev`.
 
 To run the rules tests against the local emulator (needs Java 21+): `npm run test:rules`.
 
-## 4. Deploy to GitHub Pages
+## 4. Test on a phone (Firebase Hosting)
+
+Phones can't open `localhost`, and GPS needs HTTPS. Deploy a test copy to your project's free Firebase Hosting site:
+
+1. Add `https://<project-id>.web.app/*` to the Google key's website restrictions. Firebase Auth already authorizes that domain.
+2. Run `npm run deploy:preview`. It builds with your `.env` and deploys `dist/` to `https://<project-id>.web.app`.
+
+Anyone with the URL can load the app shell. Data is still limited to signed-in members by the Firestore rules.
+
+## 5. Deploy to GitHub Pages
 
 1. In the repo settings, set Pages source to **GitHub Actions**.
 2. Add the `VITE_FIREBASE_*` and `VITE_GOOGLE_MAPS_API_KEY` values as repository **variables** (Settings > Secrets and variables > Actions > Variables).
@@ -91,7 +100,7 @@ Held until v1 is done. The DNS CNAME `patina` → `kegdev.github.io` is already 
 4. Add the env values as repository variables.
 5. In `.github/workflows/deploy.yml`, add a push trigger on `main` (ignoring `docs/**` and `*.md`) and a step that writes `patina.keg.dev` to `dist/CNAME`.
 
-## 5. First use
+## 6. First use
 
 1. Sign in with Google.
 2. Create a space.
