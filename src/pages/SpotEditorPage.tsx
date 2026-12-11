@@ -6,9 +6,8 @@ import { useSpaces } from '../spaces/SpacesContext';
 import { useSpots } from '../spots/useSpots';
 import { MapView } from '../map/MapView';
 import type { LatLng, MapFocus } from '../map/types';
-import { placeSearch, type PlaceSuggestion } from '../search';
+import { placeSearch, type PlaceDetails } from '../search';
 import { guessSpotType } from '../search/guessType';
-import { usePlaceDetails } from '../spots/usePlaceDetails';
 import {
   DEFAULT_SPOT_TYPE,
   LIMITS,
@@ -101,14 +100,13 @@ function SpotForm({ spaceId, existing, tapped, tappedPlaceId }: FormProps) {
   const { state } = useAuth();
   const { db } = useSpaces();
   const [input, setInput] = useState<SpotFormInput>(() => initialInput(existing, tapped, tappedPlaceId));
-  // The picked suggestion's text, shown right away. Live details replace it when they load.
-  const [picked, setPicked] = useState<{ id: string; name: string; address: string } | null>(null);
-  const live = usePlaceDetails(input.place);
+  // Details of the place chosen in this edit, for the "Linked" line and closed warnings.
+  const [picked, setPicked] = useState<(PlaceDetails & { id: string }) | null>(null);
   const linked =
-    input.place?.provider === 'google'
-      ? (live ?? (picked?.id === input.place.id ? picked : null))
+    picked && picked.id === input.place?.id
+      ? picked
       : input.place
-        ? { name: input.place.name ?? '', address: input.place.address ?? '' }
+        ? { name: input.place.name ?? input.name, address: input.place.address ?? input.address }
         : null;
   const [resolving, setResolving] = useState(false);
   const [focus, setFocus] = useState<MapFocus | null>(() => {
@@ -150,36 +148,46 @@ function SpotForm({ spaceId, existing, tapped, tappedPlaceId }: FormProps) {
     }
   }, []);
 
-  // Guess the type from Google's name for a tapped business, once its details load.
-  useEffect(() => {
-    if (!live || typeTouched) return;
-    const guess = guessSpotType(live.name);
-    if (guess) setInput((prev) => ({ ...prev, type: guess }));
-  }, [live, typeTouched]);
-
-  // Only the place ID and coordinates are kept. Google's terms do not allow storing its
-  // business names or addresses, so the name field stays the user's own.
-  async function pickPlace(s: PlaceSuggestion) {
+  // Links a Google place and fills in the name, address, hours and a guessed type.
+  // Fields the user already typed are kept. (Storing Google's name and address is an
+  // owner decision; see docs/decisions.md #20.)
+  async function linkPlace(id: string, provider: 'osm' | 'google' = 'google') {
     setResolving(true);
     setLocationNote(null);
     try {
-      const position = await placeSearch.locate(s.id);
+      const d = await placeSearch.choose(id);
       setInput((prev) => ({
         ...prev,
-        location: position,
+        location: d.position,
         locationSource: 'search',
-        place: { provider: s.provider, id: s.id, fetchedAt: Timestamp.now() },
-        type: !typeTouched && s.suggestedType ? s.suggestedType : prev.type,
+        place: { provider, id, fetchedAt: Timestamp.now() },
+        name: prev.name.trim() ? prev.name : d.name.slice(0, LIMITS.name),
+        address: prev.address.trim() ? prev.address : d.address.slice(0, LIMITS.address),
+        hours: prev.hours.trim() ? prev.hours : (d.hours ?? ''),
+        type: !typeTouchedRef.current ? (guessSpotType(d.name) ?? prev.type) : prev.type,
       }));
-      setPicked({ id: s.id, name: s.primary, address: s.secondary });
-      setFocus({ ...position, zoom: 17 });
+      setPicked({ ...d, id });
+      setFocus({ ...d.position, zoom: 17 });
     } catch (err) {
-      console.error('[patina] locating place failed', err);
-      setLocationNote('Could not get that place’s location. Try again, or tap the map.');
+      console.error('[patina] loading place details failed', err);
+      setLocationNote('Could not load that place from Google. Try again, or tap the map.');
     } finally {
       setResolving(false);
     }
   }
+
+  // linkPlace runs after an await, so read typeTouched through a ref.
+  const typeTouchedRef = useRef(typeTouched);
+  typeTouchedRef.current = typeTouched;
+
+  // A business tapped on the home map arrives as ?placeId=. Fill it in once.
+  const linkedFromMap = useRef(false);
+  useEffect(() => {
+    if (tappedPlaceId && !existing && !linkedFromMap.current) {
+      linkedFromMap.current = true;
+      void linkPlace(tappedPlaceId);
+    }
+  }, []);
 
   function unlinkPlace() {
     // Keeps the pin where it is, as the user's own coordinates.
@@ -229,8 +237,13 @@ function SpotForm({ spaceId, existing, tapped, tappedPlaceId }: FormProps) {
 
       <section className="stack" aria-label="Location">
         <h2>Location</h2>
-        <PlaceSearchBox near={input.location} onPick={(s) => void pickPlace(s)} />
-        {resolving && <p className="muted">Finding that place...</p>}
+        <PlaceSearchBox near={input.location} onPick={(s) => void linkPlace(s.id, s.provider)} />
+        {resolving && <p className="muted">Loading place details...</p>}
+        {picked?.id === input.place?.id && picked?.status && picked.status !== 'OPERATIONAL' && (
+          <p className="error" role="alert">
+            Google lists this place as {picked.status === 'CLOSED_PERMANENTLY' ? 'permanently closed' : 'temporarily closed'}.
+          </p>
+        )}
         {input.place && (
           <div className="linked-place">
             <span>
@@ -252,18 +265,10 @@ function SpotForm({ spaceId, existing, tapped, tappedPlaceId }: FormProps) {
           className="map-picker"
           draft={input.location}
           focus={focus}
-          onMapClick={(p, placeId) =>
-            setInput((prev) =>
-              placeId
-                ? {
-                    ...prev,
-                    location: p,
-                    locationSource: 'search',
-                    place: { provider: 'google', id: placeId, fetchedAt: Timestamp.now() },
-                  }
-                : { ...prev, location: p, locationSource: 'tap' },
-            )
-          }
+          onMapClick={(p, placeId) => {
+            if (placeId) void linkPlace(placeId);
+            else setInput((prev) => ({ ...prev, location: p, locationSource: 'tap' }));
+          }}
           onDraftChange={(p) => setInput((prev) => ({ ...prev, location: p, locationSource: 'tap' }))}
         />
         <p className="muted">
@@ -298,12 +303,9 @@ function SpotForm({ spaceId, existing, tapped, tappedPlaceId }: FormProps) {
           value={input.name}
           onChange={(e) => set('name', e.target.value)}
           maxLength={LIMITS.name}
-          placeholder={linked?.name || 'Rusty Barn Antiques'}
+          placeholder={resolving ? 'Loading...' : 'Rusty Barn Antiques'}
           required
         />
-        {input.place?.provider === 'google' && !input.name.trim() && (
-          <p className="muted hint">Type your own name for this spot. Google’s name shows on the spot when you’re online.</p>
-        )}
 
         <label htmlFor="spot-type">Type</label>
         <select
@@ -375,7 +377,7 @@ function SpotForm({ spaceId, existing, tapped, tappedPlaceId }: FormProps) {
             {error}
           </p>
         )}
-        <button className="primary" type="submit">
+        <button className="primary" type="submit" disabled={resolving}>
           {existing ? 'Save changes' : 'Save spot'}
         </button>
       </form>

@@ -1,12 +1,13 @@
 import { configResult } from '../config/env';
 import type { LatLng } from '../map/types';
 import { guessSpotType } from './guessType';
+import { formatHours } from './formatHours';
 import type { PlaceDetails, PlaceSearch, PlaceSuggestion } from './types';
 
 // Google Places API (New) over REST. It accepts the referrer-restricted browser key and
 // returns CORS headers, so no Maps JavaScript library is needed for search.
 // Billing: autocomplete requests in a session that ends with a Place Details call are free.
-// locate() asks only for `location` (Essentials). details() adds displayName (Pro).
+// position() asks only for `location` (Essentials). details() adds displayName (Pro).
 const BASE = 'https://places.googleapis.com/v1';
 const BIAS_RADIUS_M = 50000;
 
@@ -69,6 +70,23 @@ interface PlaceResponse {
   location?: { latitude?: number; longitude?: number };
   formattedAddress?: string;
   displayName?: { text?: string };
+  regularOpeningHours?: { weekdayDescriptions?: string[] };
+  businessStatus?: string;
+}
+
+const CHOOSE_FIELDS = 'displayName,formattedAddress,location,regularOpeningHours.weekdayDescriptions,businessStatus';
+
+export function parseDetails(json: unknown): PlaceDetails {
+  const p = json as PlaceResponse;
+  const details: PlaceDetails = {
+    name: p?.displayName?.text ?? '',
+    address: p?.formattedAddress ?? '',
+    position: parseLocation(p),
+  };
+  const hours = formatHours(p?.regularOpeningHours?.weekdayDescriptions);
+  if (hours) details.hours = hours;
+  if (p?.businessStatus) details.status = p.businessStatus;
+  return details;
 }
 
 export function parseLocation(json: unknown): LatLng {
@@ -93,10 +111,15 @@ export const googleSearch: PlaceSearch = {
     return parseAutocomplete(await request(`${BASE}/places:autocomplete`, null, body));
   },
 
-  async locate(id: string): Promise<LatLng> {
+  // Opening hours put this call in the Enterprise SKU (1,000 free a month). It runs once per
+  // spot added, so personal use stays well inside that.
+  async choose(id: string): Promise<PlaceDetails> {
     const token = sessionToken ?? undefined;
     sessionToken = null;
-    return parseLocation(await request(placeUrl(id, token), 'location'));
+    const json = await request(placeUrl(id, token), CHOOSE_FIELDS);
+    const details = parseDetails(json);
+    detailsCache.set(id, details);
+    return details;
   },
 
   async position(id: string): Promise<LatLng> {
@@ -106,13 +129,7 @@ export const googleSearch: PlaceSearch = {
   async details(id: string): Promise<PlaceDetails> {
     const cached = detailsCache.get(id);
     if (cached) return cached;
-    const json = (await request(placeUrl(id), 'displayName,formattedAddress,location')) as PlaceResponse;
-    const details = {
-      name: json.displayName?.text ?? '',
-      address: json.formattedAddress ?? '',
-      position: parseLocation(json),
-    };
-    // In memory only, for this session. Google's terms do not allow storing names or addresses.
+    const details = parseDetails(await request(placeUrl(id), 'displayName,formattedAddress,location'));
     detailsCache.set(id, details);
     return details;
   },

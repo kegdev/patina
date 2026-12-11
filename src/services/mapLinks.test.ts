@@ -8,6 +8,12 @@ describe('map links', () => {
     expect(googleMapsUrl(p)).toBe('https://www.google.com/maps/search/?api=1&query=39.961200,-82.998794');
   });
 
+  it('opens the business listing when a Google place ID is known', () => {
+    expect(googleMapsUrl(p, 'ChIJ_a b')).toBe(
+      'https://www.google.com/maps/search/?api=1&query=39.961200,-82.998794&query_place_id=ChIJ_a%20b',
+    );
+  });
+
   it('builds an Apple Maps link with an encoded name', () => {
     expect(appleMapsUrl(p, 'Barn & Co')).toBe('https://maps.apple.com/?ll=39.961200,-82.998794&q=Barn%20%26%20Co');
     expect(appleMapsUrl(p)).toBe('https://maps.apple.com/?ll=39.961200,-82.998794');

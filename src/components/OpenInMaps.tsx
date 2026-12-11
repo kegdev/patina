@@ -1,9 +1,16 @@
 import type { LatLng } from '../map/types';
 import { appleMapsUrl, googleMapsUrl, prefersAppleMaps } from '../services/mapLinks';
 
-export function OpenInMaps({ position, name }: { position: LatLng; name: string }) {
+interface Props {
+  position: LatLng;
+  name: string;
+  /** Opens the business listing in Google Maps. */
+  googlePlaceId?: string;
+}
+
+export function OpenInMaps({ position, name, googlePlaceId }: Props) {
   const google = (
-    <a key="g" className="button" href={googleMapsUrl(position)} target="_blank" rel="noopener noreferrer">
+    <a key="g" className="button" href={googleMapsUrl(position, googlePlaceId)} target="_blank" rel="noopener noreferrer">
       Google Maps
     </a>
   );

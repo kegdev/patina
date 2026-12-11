@@ -18,16 +18,20 @@ export interface PlaceDetails {
   name: string;
   address: string;
   position: LatLng;
+  /** One line, for example "Mon–Sat 10:00AM – 5:00PM; Sun Closed". Only from choose(). */
+  hours?: string;
+  /** For example OPERATIONAL, CLOSED_TEMPORARILY or CLOSED_PERMANENTLY. Only from choose(). */
+  status?: string;
 }
 
 export interface PlaceSearch {
   /** Shown with results, as the provider's terms require. */
   attribution: string;
   search(query: string, near?: LatLng | null): Promise<PlaceSuggestion[]>;
-  /** The coordinates of a chosen suggestion. Ends the search session. */
-  locate(id: string): Promise<LatLng>;
+  /** Full details used to fill in a new spot, including hours. Ends the search session. */
+  choose(id: string): Promise<PlaceDetails>;
   /** Current coordinates of a saved place, outside any search session. */
   position(id: string): Promise<LatLng>;
-  /** Current name, address and coordinates, for display. Not for storage (see docs/data-model.md). */
+  /** Name, address and coordinates, for display. */
   details(id: string): Promise<PlaceDetails>;
 }

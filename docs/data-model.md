@@ -25,7 +25,7 @@ A user finds their spaces with `where('memberEmails', 'array-contains', email)`.
 
 | Field | Type | Notes |
 |---|---|---|
-| `name` | string | Required, 1 to 120 characters. Always the user's own label. Not copied from Google |
+| `name` | string | Required, 1 to 120 characters. Filled in from Google when a place is chosen, then editable |
 | `type` | string | `antique-shop`, `antique-mall`, `estate-sale`, `thrift`, `flea-market`, `yard-sale`, `other` |
 | `lat`, `lng` | number | Required. The pin position |
 | `locationSource` | string | `gps`, `tap` (map tap or pin drag), `search`, or `manual` (typed coordinates). Says whether the coordinates came from a provider |
@@ -48,7 +48,7 @@ Indexes: tag filtering uses `array-contains` on `tags`, which needs no composite
 `place` keeps spot data portable between search providers, so switching providers needs no migration.
 
 - **OSM (Photon), phase 2 trial only:** `provider: 'osm'`, `id` is the OSM type and number (for example `N123456`), with `name` and `address` stored. OSM data may be stored under the ODbL with attribution. Spots saved during the trial keep working.
-- **Google, current:** store only `provider: 'google'`, `id` (the place ID, which Google allows storing indefinitely) and `fetchedAt`. Fetch Google's name and address live. Coordinates from Google may be cached for 30 days, so refresh `lat` and `lng` from the place ID when `locationSource` is `search` and `fetchedAt` is older than that. Coordinates from GPS, a map tap or typed input are the user's own and need no refresh. See [decisions.md](decisions.md) #7.
+- **Google, current:** `place` holds only `provider: 'google'`, `id` (the place ID, which Google allows storing indefinitely) and `fetchedAt`. Google's name, address and hours are copied into the spot's own `name`, `address` and `hours` fields when the place is chosen (see [decisions.md](decisions.md) #20). Coordinates from Google may be cached for 30 days, so refresh `lat` and `lng` from the place ID when `locationSource` is `search` and `fetchedAt` is older than that. Coordinates from GPS, a map tap or typed input are the user's own and need no refresh. See [decisions.md](decisions.md) #7.
 
 ## `spaces/{spaceId}/spots/{spotId}/photos/{photoId}`
 

@@ -35,9 +35,10 @@ export function spotTypeLabel(type: string): string {
 export type LocationSource = 'gps' | 'tap' | 'search' | 'manual';
 
 /**
- * The search result a spot is linked to. For Google, only provider, id (the place ID) and
- * fetchedAt are stored, as Google's terms require. name and address exist only on spots
- * saved from OSM search during the phase 2 trial (see docs/data-model.md).
+ * The search result a spot is linked to. For Google, the place holds only provider, id
+ * (the place ID) and fetchedAt. Google's name, address and hours are copied into the
+ * spot's own fields when it is created (docs/decisions.md #20). place.name and
+ * place.address exist only on spots saved from OSM search during the phase 2 trial.
  */
 export interface PlaceRef {
   provider: 'osm' | 'google';

@@ -2,8 +2,10 @@ import type { LatLng } from '../map/types';
 
 const coord = (n: number) => n.toFixed(6);
 
-export function googleMapsUrl(p: LatLng): string {
-  return `https://www.google.com/maps/search/?api=1&query=${coord(p.lat)},${coord(p.lng)}`;
+/** With a Google place ID, the link opens the business listing rather than a bare pin. */
+export function googleMapsUrl(p: LatLng, googlePlaceId?: string): string {
+  const base = `https://www.google.com/maps/search/?api=1&query=${coord(p.lat)},${coord(p.lng)}`;
+  return googlePlaceId ? `${base}&query_place_id=${encodeURIComponent(googlePlaceId)}` : base;
 }
 
 export function appleMapsUrl(p: LatLng, name?: string): string {

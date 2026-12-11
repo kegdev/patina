@@ -2,10 +2,7 @@ import { useEffect, useState } from 'react';
 import { placeSearch, type PlaceDetails } from '../search';
 import type { PlaceRef } from '../services/spotService';
 
-/**
- * Live Google name and address for a linked place, fetched when online. Never stored.
- * OSM places from the phase 2 trial already carry their own name and address.
- */
+/** Live Google name and address for a place, fetched when online. Used for the map tap card. */
 export function usePlaceDetails(place: PlaceRef | null | undefined): PlaceDetails | null {
   const id = place?.provider === 'google' ? place.id : null;
   const [details, setDetails] = useState<{ id: string; value: PlaceDetails } | null>(null);

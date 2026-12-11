@@ -143,7 +143,11 @@ function SpaceMap({ space }: { space: Space }) {
             {spotTypeLabel(selected.type)}
             {selected.address && ` · ${selected.address}`}
           </p>
-          <OpenInMaps position={selected} name={selected.name} />
+          <OpenInMaps
+            position={selected}
+            name={selected.name}
+            googlePlaceId={selected.place?.provider === 'google' ? selected.place.id : undefined}
+          />
           <Link to={`${base}/spots/${selected.id}`}>Details</Link>
         </section>
       )}
