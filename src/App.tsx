@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { getLastView } from './spots/lastView';
 import { configResult, type AppConfig } from './config/env';
@@ -7,11 +8,16 @@ import { getFirebase } from './services/firebase';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { SpacesProvider } from './spaces/SpacesContext';
 import { SignInPage } from './pages/SignInPage';
-import { HomePage } from './pages/HomePage';
-import { SpaceSettingsPage } from './pages/SpaceSettingsPage';
-import { SpotEditorPage } from './pages/SpotEditorPage';
-import { SpotDetailPage } from './pages/SpotDetailPage';
-import { ListPage } from './pages/ListPage';
+import { lazyPage } from './lazyPage';
+import { SyncToasts } from './sync/SyncToasts';
+import { UpdateNotice } from './pwa/UpdateNotice';
+
+// Pages load on demand, so the first download stays small.
+const HomePage = lazyPage(() => import('./pages/HomePage').then((m) => ({ default: m.HomePage })));
+const ListPage = lazyPage(() => import('./pages/ListPage').then((m) => ({ default: m.ListPage })));
+const SpaceSettingsPage = lazyPage(() => import('./pages/SpaceSettingsPage').then((m) => ({ default: m.SpaceSettingsPage })));
+const SpotEditorPage = lazyPage(() => import('./pages/SpotEditorPage').then((m) => ({ default: m.SpotEditorPage })));
+const SpotDetailPage = lazyPage(() => import('./pages/SpotDetailPage').then((m) => ({ default: m.SpotDetailPage })));
 import type { Firestore } from 'firebase/firestore';
 
 export function App() {
@@ -29,6 +35,8 @@ function ConfiguredApp({ config }: { config: AppConfig }) {
         <BrowserRouter basename={import.meta.env.BASE_URL}>
           <Gate db={db} />
         </BrowserRouter>
+        <SyncToasts />
+        <UpdateNotice />
       </AuthProvider>
     </ErrorBoundary>
   );
@@ -47,6 +55,7 @@ function Gate({ db }: { db: Firestore }) {
 
   return (
     <SpacesProvider db={db} email={state.email}>
+      <Suspense fallback={<main className="screen center">Loading...</main>}>
       <Routes>
         <Route path="/" element={<LastView />} />
         <Route path="/map" element={<HomePage />} />
@@ -57,6 +66,7 @@ function Gate({ db }: { db: Firestore }) {
         <Route path="/spaces/:spaceId/spots/:spotId/edit" element={<SpotEditorPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     </SpacesProvider>
   );
 }

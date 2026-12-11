@@ -22,6 +22,7 @@ import {
 } from '../services/spotService';
 import { getCurrentPosition, parseLatLng } from '../utils/geolocation';
 import { PlaceSearchBox } from '../components/PlaceSearchBox';
+import { record } from '../sync/syncStore';
 import { TagInput } from '../components/TagInput';
 import { tagCounts, type TagCount } from '../spots/filters';
 
@@ -213,14 +214,13 @@ function SpotForm({ spaceId, existing, tapped, tappedPlaceId, knownTags }: FormP
     const result = validateSpot(input);
     if (!result.ok) return setError(result.error);
     setError(null);
-    const logFailure = (err: unknown) => console.error('[patina] saving spot failed', err);
-    // Writes are queued locally, so don't wait for the server.
+    // Writes are queued locally, so don't wait for the server. Errors show in <SyncToasts>.
     if (existing) {
-      updateSpot(db, spaceId, existing.id, result.value).catch(logFailure);
+      record(updateSpot(db, spaceId, existing.id, result.value), `changes to "${result.value.name}"`);
       navigate(`/spaces/${spaceId}/spots/${existing.id}`, { replace: true });
     } else {
       const { id, done } = createSpot(db, spaceId, state.user.uid, result.value);
-      done.catch(logFailure);
+      record(done, `the spot "${result.value.name}"`);
       navigate(`/spaces/${spaceId}/spots/${id}`, { replace: true });
     }
   }
@@ -228,7 +228,7 @@ function SpotForm({ spaceId, existing, tapped, tappedPlaceId, knownTags }: FormP
   function remove() {
     if (!existing) return;
     if (!confirm(`Delete "${existing.name}"? This cannot be undone.`)) return;
-    deleteSpot(db, spaceId, existing.id).catch((err) => console.error('[patina] deleting spot failed', err));
+    record(deleteSpot(db, spaceId, existing.id), `the deletion of "${existing.name}"`);
     navigate('/', { replace: true });
   }
 

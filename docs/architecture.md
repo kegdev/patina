@@ -18,7 +18,7 @@ Modeled on Hearth (`e:\repos\hearth`), trimmed for size.
 | Tests | Vitest and React Testing Library | Hearth uses Jest. Vitest fits Vite with less config, which avoids the `import.meta` problems Hearth hit |
 | Deploy | GitHub Actions to GitHub Pages | Same as Hearth |
 
-Target: initial JS under about 250 KB gzipped. Lazy-load the photo viewer and settings screens.
+Target: initial JS under about 275 KB gzipped (see [decisions.md](decisions.md) #35). Every page is loaded on demand.
 
 ## Proposed layout
 

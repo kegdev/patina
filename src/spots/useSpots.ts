@@ -6,6 +6,7 @@ export function useSpots(db: Firestore, spaceId: string | undefined) {
   const [spots, setSpots] = useState<Spot[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [unsynced, setUnsynced] = useState(0);
 
   useEffect(() => {
     if (!spaceId) return;
@@ -13,8 +14,9 @@ export function useSpots(db: Firestore, spaceId: string | undefined) {
     return watchSpots(
       db,
       spaceId,
-      (next) => {
+      (next, pendingCount) => {
         setSpots(next);
+        setUnsynced(pendingCount);
         setLoading(false);
         setError(null);
       },
@@ -25,5 +27,5 @@ export function useSpots(db: Firestore, spaceId: string | undefined) {
     );
   }, [db, spaceId]);
 
-  return { spots, loading, error };
+  return { spots, loading, error, unsynced };
 }

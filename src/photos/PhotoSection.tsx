@@ -3,6 +3,7 @@ import type { Firestore } from 'firebase/firestore';
 import { MAX_PHOTOS, addPhoto, deletePhoto, setCaption, watchPhotos, type Photo } from '../services/photoService';
 import { compressPhoto } from './compress';
 import { PhotoViewer } from './PhotoViewer';
+import { record } from '../sync/syncStore';
 
 interface Props {
   db: Firestore;
@@ -51,11 +52,8 @@ export function PhotoSection({ db, spaceId, spotId, uid }: Props) {
       setProgress(`Adding photo ${i + 1} of ${accepted.length}...`);
       try {
         const compressed = await compressPhoto(file);
-        // Not awaited: the write is queued locally and syncs when online.
-        addPhoto(db, spaceId, spotId, uid, compressed).catch((err) => {
-          console.error('[patina] saving photo failed', err);
-          setError('A photo could not be saved. Check your connection and try again.');
-        });
+        // Queued locally and synced when online. Server errors show in <SyncToasts>.
+        record(addPhoto(db, spaceId, spotId, uid, compressed), 'a photo');
       } catch (err) {
         console.error('[patina] compressing photo failed', err);
         failures.push(`${file.name}: ${(err as Error).message}`);
@@ -70,17 +68,11 @@ export function PhotoSection({ db, spaceId, spotId, uid }: Props) {
   function remove(photo: Photo) {
     if (!confirm('Delete this photo?')) return;
     setViewing(null);
-    deletePhoto(db, spaceId, spotId, photo.id).catch((err) => {
-      console.error('[patina] deleting photo failed', err);
-      setError('The photo could not be deleted. Try again.');
-    });
+    record(deletePhoto(db, spaceId, spotId, photo.id), 'the photo deletion');
   }
 
   function saveCaption(photo: Photo, caption: string) {
-    setCaption(db, spaceId, spotId, photo.id, caption).catch((err) => {
-      console.error('[patina] saving caption failed', err);
-      setError('The caption could not be saved. Try again.');
-    });
+    record(setCaption(db, spaceId, spotId, photo.id, caption), 'the caption');
   }
 
   return (

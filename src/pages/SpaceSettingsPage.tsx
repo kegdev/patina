@@ -5,8 +5,9 @@ import { useSpaces } from '../spaces/SpacesContext';
 import { addMember, removeMember, renameSpace, setMembers, validateSpaceName } from '../services/spaceService';
 import { deleteSpaceWithSpots } from '../services/spotService';
 import { CreateSpaceForm } from './CreateSpaceForm';
+import { record } from '../sync/syncStore';
+import { InstallHelp } from '../pwa/InstallBanner';
 
-const SAVE_FAILED = 'Could not save. Check your connection and try again.';
 
 export function SpaceSettingsPage() {
   const { spaceId } = useParams();
@@ -40,7 +41,7 @@ export function SpaceSettingsPage() {
     const result = validateSpaceName(name ?? space.name);
     if (!result.ok) return setError(result.error);
     setError(null);
-    renameSpace(db, space.id, result.value).catch(() => setError(SAVE_FAILED));
+    record(renameSpace(db, space.id, result.value), 'the space name');
     setName(null);
   }
 
@@ -50,7 +51,7 @@ export function SpaceSettingsPage() {
     const result = addMember(space.memberEmails, newEmail);
     if (!result.ok) return setError(result.error);
     setError(null);
-    setMembers(db, space.id, result.value).catch(() => setError(SAVE_FAILED));
+    record(setMembers(db, space.id, result.value), 'the new member');
     setNewEmail('');
   }
 
@@ -60,7 +61,7 @@ export function SpaceSettingsPage() {
     const result = removeMember(space.memberEmails, email, ownerEmail);
     if (!result.ok) return setError(result.error);
     setError(null);
-    setMembers(db, space.id, result.value).catch(() => setError(SAVE_FAILED));
+    record(setMembers(db, space.id, result.value), 'the member removal');
   }
 
   async function removeSpace() {
@@ -142,6 +143,9 @@ export function SpaceSettingsPage() {
 
       <h2>Another space</h2>
       <CreateSpaceForm onCreated={() => navigate('/')} />
+
+      <h2>App</h2>
+      <InstallHelp />
 
       <h2>Account</h2>
       <p className="muted">Signed in as {state.email}</p>

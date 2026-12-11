@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import { useSpaces } from '../spaces/SpacesContext';
 import { createSpace, validateSpaceName } from '../services/spaceService';
+import { record } from '../sync/syncStore';
 
 export function CreateSpaceForm({ onCreated }: { onCreated?: (id: string) => void }) {
   const { state } = useAuth();
@@ -21,7 +22,7 @@ export function CreateSpaceForm({ onCreated }: { onCreated?: (id: string) => voi
     }
     // Don't await: the write is queued locally and confirmed when online.
     const { id, done } = createSpace(db, { uid: user.uid, email }, result.value);
-    done.catch(() => setError('Could not save the space. Check your connection and try again.'));
+    record(done, `the space "${result.value}"`);
     setActiveId(id);
     setName('');
     setError(null);

@@ -36,10 +36,10 @@
 | 2. Map and spots | Google map, add, edit and delete spots, geolocation, Google place search, open-in-maps buttons, delete space |
 | 3. Tags and search | Tag input with suggestions, a list view (sorted by recently updated, nearest or name), text search, and tag filters shared by the map and the list |
 | 4. Photos | Take or choose up to 12 photos per spot, compressed on the device. View them in a full-screen viewer (swipe or arrow keys), add or edit captions, and delete |
-| 5. Offline polish | Verify offline reads and writes, offline list fallback, install prompt, update prompt, sync status indicator |
+| 5. Offline polish | Sync status badge and save-error messages, update notice, install banner, pages loaded on demand, offline app shell verified |
 | 6. Open-source readiness | Setup guide tested from a clean fork, `.env.example`, LICENSE, screenshots |
 
 ## Open questions
 
 - **Mobile sign-in flow:** Popup vs redirect sign-in on iOS Safari and installed PWAs. Test early in phase 1.
-- **Initial bundle size:** Phase 1 is at about 270 KB gzipped, mostly the Firebase SDK. Revisit against the 250 KB target once the map is in.
+- **Initial bundle size:** 272.5 KB gzipped after phase 5. The target is relaxed to about 275 KB (see [decisions.md](decisions.md) #35).

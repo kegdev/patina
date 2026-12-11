@@ -1,11 +1,20 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { setLastView } from '../spots/lastView';
+import { SyncBadge } from '../sync/SyncBadge';
 import { useSpaces } from '../spaces/SpacesContext';
 import type { Space } from '../services/spaceService';
 
 /** Header for the map and list views. `search` keeps the filters when switching views. */
-export function SpaceHeader({ space, view, search }: { space: Space; view: 'map' | 'list'; search: string }) {
+interface Props {
+  space: Space;
+  view: 'map' | 'list';
+  search: string;
+  /** Spots Firestore still has queued, for the sync badge. */
+  unsynced?: number;
+}
+
+export function SpaceHeader({ space, view, search, unsynced = 0 }: Props) {
   const { spaces, setActiveId } = useSpaces();
   const qs = search ? `?${search}` : '';
   // Remember which view is open, so the app reopens to it.
@@ -25,6 +34,7 @@ export function SpaceHeader({ space, view, search }: { space: Space; view: 'map'
       ) : (
         <span className="space-name">{space.name}</span>
       )}
+      <SyncBadge unsynced={unsynced} />
       <nav className="view-toggle" aria-label="View">
         <Link to={`/map${qs}`} aria-current={view === 'map' ? 'page' : undefined}>
           Map

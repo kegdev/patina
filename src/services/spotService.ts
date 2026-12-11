@@ -156,12 +156,15 @@ const spotsCol = (db: Firestore, spaceId: string) => collection(db, 'spaces', sp
 export function watchSpots(
   db: Firestore,
   spaceId: string,
-  onChange: (spots: Spot[]) => void,
+  onChange: (spots: Spot[], unsynced: number) => void,
   onError: (error: Error) => void,
 ): () => void {
   return onSnapshot(
     spotsCol(db, spaceId),
+    // Metadata changes too, so the unsynced count drops when queued writes reach the server.
+    { includeMetadataChanges: true },
     (snap) => {
+      const unsynced = snap.docs.filter((d) => d.metadata.hasPendingWrites).length;
       onChange(
         snap.docs.map((d) => {
           const x = d.data({ serverTimestamps: 'estimate' });
@@ -185,6 +188,7 @@ export function watchSpots(
             updatedAt: x.updatedAt ?? null,
           } satisfies Spot;
         }),
+        unsynced,
       );
     },
     onError,

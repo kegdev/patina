@@ -8,12 +8,13 @@ import { spotTypeLabel } from '../services/spotService';
 import { getCurrentPosition, lastKnownPosition } from '../utils/geolocation';
 import type { LatLng } from '../map/types';
 import { SpaceHeader } from '../components/SpaceHeader';
+import { InstallBanner } from '../pwa/InstallBanner';
 import { FilterBar } from '../components/FilterBar';
 import { SpotList } from '../components/SpotList';
 
 export function ListPage() {
   const { db, loading: spacesLoading, active } = useSpaces();
-  const { spots, loading, error } = useSpots(db, active?.id);
+  const { spots, loading, error, unsynced } = useSpots(db, active?.id);
   const filters = useSpotFilters();
   const [here, setHere] = useState<LatLng | null>(() => lastKnownPosition());
   const [locating, setLocating] = useState(false);
@@ -60,7 +61,8 @@ export function ListPage() {
 
   return (
     <div className="list-screen">
-      <SpaceHeader space={active} view="list" search={filters.search} />
+      <SpaceHeader space={active} view="list" search={filters.search} unsynced={unsynced} />
+      <InstallBanner />
       <main className="screen stack">
         <FilterBar
           filter={filters.filter}

@@ -104,6 +104,69 @@ a {
   flex: 1 1 12rem;
 }
 
+/* Sync status, messages and install */
+.sync-badge {
+  flex: none;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.sync-badge.offline {
+  background: var(--well);
+  color: var(--ink);
+  border: 1px solid var(--border);
+}
+
+.sync-badge.saving {
+  background: var(--accent-soft);
+  color: var(--teal);
+}
+
+.toasts {
+  position: fixed;
+  left: 0.75rem;
+  right: 0.75rem;
+  top: calc(env(safe-area-inset-top) + 3.75rem);
+  z-index: 4000;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 36rem;
+  margin: 0 auto;
+}
+
+.toast {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 3px 12px var(--shadow);
+}
+
+.error-toast {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.install-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--accent-soft);
+  border-bottom: 1px solid var(--line);
+  z-index: 2;
+}
+
 /* A label and its control, side by side. */
 .field-inline {
   display: flex;

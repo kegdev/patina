@@ -12,6 +12,7 @@ import { spotTypeLabel } from '../services/spotService';
 import { getCurrentPosition } from '../utils/geolocation';
 import { OpenInMaps } from '../components/OpenInMaps';
 import { SpaceHeader } from '../components/SpaceHeader';
+import { InstallBanner } from '../pwa/InstallBanner';
 import { FilterBar } from '../components/FilterBar';
 import { SpotList } from '../components/SpotList';
 import { matchesFilter, sortSpots, tagCounts } from '../spots/filters';
@@ -42,7 +43,7 @@ export function HomePage() {
 
 function SpaceMap({ space }: { space: Space }) {
   const { db } = useSpaces();
-  const { spots, error, loading } = useSpots(db, space.id);
+  const { spots, error, loading, unsynced } = useSpots(db, space.id);
   const filters = useSpotFilters();
   const tags = useMemo(() => tagCounts(spots), [spots]);
   // The map uses search and tags only. The type filter is a list-view control.
@@ -88,7 +89,8 @@ function SpaceMap({ space }: { space: Space }) {
 
   return (
     <div className="map-screen">
-      <SpaceHeader space={space} view="map" search={filters.search} />
+      <SpaceHeader space={space} view="map" search={filters.search} unsynced={unsynced} />
+      <InstallBanner />
       {spots.length > 0 && (
         <FilterBar
           filter={mapFilter}
