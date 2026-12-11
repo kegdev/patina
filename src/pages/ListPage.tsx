@@ -71,7 +71,7 @@ export function ListPage() {
           onToggleTag={filters.toggleTag}
           onClear={filters.clear}
         />
-        <div className="row">
+        <div className="list-controls">
           {typeOptions.length > 0 && (
             <span className="field-inline">
               <label htmlFor="type-filter">Type</label>
@@ -92,11 +92,13 @@ export function ListPage() {
           <span className="field-inline">
             <label htmlFor="sort">Sort</label>
             <select id="sort" value={filters.sort} onChange={(e) => changeSort(e.target.value as SortKey)}>
-              <option value="recent">Recently updated</option>
+              <option value="recent">Recent</option>
               <option value="distance">Nearest</option>
               <option value="name">Name</option>
             </select>
           </span>
+        </div>
+        <div className="row">
           {filters.sort === 'distance' && !here && (
             <button type="button" onClick={() => void locate()} disabled={locating}>
               {locating ? 'Locating...' : 'Use my location'}

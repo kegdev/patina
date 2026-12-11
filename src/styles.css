@@ -104,11 +104,25 @@ a {
   flex: 1 1 12rem;
 }
 
-/* A label and its control that wrap together inside a .row. */
+/* A label and its control, side by side. */
 .field-inline {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 0.4rem;
+  min-width: 0;
+}
+
+.field-inline select {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+
+/* List view: Type and Sort share one line, half each, even on narrow phones. */
+.list-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.5rem;
 }
 
 .muted {
