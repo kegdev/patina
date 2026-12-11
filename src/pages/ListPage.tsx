@@ -3,7 +3,8 @@ import { Link, Navigate } from 'react-router-dom';
 import { useSpaces } from '../spaces/SpacesContext';
 import { useSpots } from '../spots/useSpots';
 import { useSpotFilters } from '../spots/useSpotFilters';
-import { matchesFilter, sortSpots, tagCounts, type SortKey } from '../spots/filters';
+import { isSpotType, matchesFilter, sortSpots, tagCounts, typeCounts, type SortKey } from '../spots/filters';
+import { spotTypeLabel } from '../services/spotService';
 import { getCurrentPosition, lastKnownPosition } from '../utils/geolocation';
 import type { LatLng } from '../map/types';
 import { SpaceHeader } from '../components/SpaceHeader';
@@ -19,6 +20,15 @@ export function ListPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const tags = useMemo(() => tagCounts(spots), [spots]);
+  const selectedType = filters.filter.type;
+  const typeOptions = useMemo(() => {
+    const used = typeCounts(spots);
+    // Keep a selected type listed even after its last spot is gone, so it can be turned off.
+    if (selectedType && !used.some((t) => t.type === selectedType)) {
+      return [...used, { type: selectedType, label: spotTypeLabel(selectedType), count: 0 }];
+    }
+    return used;
+  }, [spots, selectedType]);
   const shown = useMemo(
     () => sortSpots(spots.filter((s) => matchesFilter(s, filters.filter)), filters.sort, here),
     [spots, filters.filter, filters.sort, here],
@@ -61,6 +71,23 @@ export function ListPage() {
           onToggleTag={filters.toggleTag}
           onClear={filters.clear}
         />
+        {typeOptions.length > 0 && (
+          <div className="row">
+            <label htmlFor="type-filter">Type</label>
+            <select
+              id="type-filter"
+              value={filters.filter.type ?? ''}
+              onChange={(e) => filters.setType(isSpotType(e.target.value) ? e.target.value : null)}
+            >
+              <option value="">All types</option>
+              {typeOptions.map((t) => (
+                <option key={t.type} value={t.type}>
+                  {t.label} ({t.count})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <div className="row">
           <label htmlFor="sort">Sort</label>
           <select id="sort" value={filters.sort} onChange={(e) => changeSort(e.target.value as SortKey)}>

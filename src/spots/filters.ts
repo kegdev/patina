@@ -1,5 +1,5 @@
 import type { LatLng } from '../map/types';
-import { spotTypeLabel, type Spot } from '../services/spotService';
+import { SPOT_TYPES, spotTypeLabel, type Spot, type SpotType } from '../services/spotService';
 import { normalizeTag } from './tags';
 
 export { MAX_TAGS, MAX_TAG_LENGTH, addTags, normalizeTag, normalizeTags } from './tags';
@@ -31,20 +31,42 @@ export function suggestTags(all: TagCount[], text: string, exclude: string[], li
 export interface SpotFilter {
   q: string;
   tags: string[];
+  /** One spot type, or null for all. The list view uses it. The map ignores it. */
+  type?: SpotType | null;
 }
 
-export const isFilterActive = (f: SpotFilter) => f.q.trim() !== '' || f.tags.length > 0;
+export const isFilterActive = (f: SpotFilter) => f.q.trim() !== '' || f.tags.length > 0 || Boolean(f.type);
 
 /**
  * Every word in the query must appear somewhere in the spot's name, address, notes, tags or
- * type. Every selected tag must be on the spot.
+ * type. Every selected tag must be on the spot. If a type is set, the spot must be that type.
  */
 export function matchesFilter(spot: Spot, f: SpotFilter): boolean {
+  if (f.type && spot.type !== f.type) return false;
   if (f.tags.some((t) => !spot.tags.includes(t))) return false;
   const words = f.q.toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) return true;
   const haystack = [spot.name, spot.address, spot.notes, spotTypeLabel(spot.type), ...spot.tags].join(' ').toLowerCase();
   return words.every((w) => haystack.includes(w));
+}
+
+export interface TypeCount {
+  type: SpotType;
+  label: string;
+  count: number;
+}
+
+/** Types used in the space, in the standard type order, with counts. */
+export function typeCounts(spots: Pick<Spot, 'type'>[]): TypeCount[] {
+  return SPOT_TYPES.map((t) => ({
+    type: t.value,
+    label: t.label,
+    count: spots.filter((s) => s.type === t.value).length,
+  })).filter((t) => t.count > 0);
+}
+
+export function isSpotType(value: string | null | undefined): value is SpotType {
+  return SPOT_TYPES.some((t) => t.value === value);
 }
 
 export type SortKey = 'recent' | 'name' | 'distance';

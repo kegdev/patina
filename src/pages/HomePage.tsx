@@ -45,7 +45,9 @@ function SpaceMap({ space }: { space: Space }) {
   const { spots, error, loading } = useSpots(db, space.id);
   const filters = useSpotFilters();
   const tags = useMemo(() => tagCounts(spots), [spots]);
-  const shown = useMemo(() => spots.filter((s) => matchesFilter(s, filters.filter)), [spots, filters.filter]);
+  // The map uses search and tags only. The type filter is a list-view control.
+  const mapFilter = useMemo(() => ({ q: filters.filter.q, tags: filters.filter.tags }), [filters.filter]);
+  const shown = useMemo(() => spots.filter((s) => matchesFilter(s, mapFilter)), [spots, mapFilter]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tapPoint, setTapPoint] = useState<(LatLng & { placeId?: string }) | null>(null);
   const tapPlace = usePlaceDetails(tapPoint?.placeId ? { provider: 'google', id: tapPoint.placeId, fetchedAt: Timestamp.now() } : null);
@@ -89,7 +91,7 @@ function SpaceMap({ space }: { space: Space }) {
       <SpaceHeader space={space} view="map" search={filters.search} />
       {spots.length > 0 && (
         <FilterBar
-          filter={filters.filter}
+          filter={mapFilter}
           tags={tags}
           shown={shown.length}
           total={spots.length}

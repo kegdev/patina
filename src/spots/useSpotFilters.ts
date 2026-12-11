@@ -1,12 +1,13 @@
 import { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { normalizeTag } from './tags';
-import type { SortKey, SpotFilter } from './filters';
+import { isSpotType, type SortKey, type SpotFilter } from './filters';
+import type { SpotType } from '../services/spotService';
 
 const SORTS: SortKey[] = ['recent', 'name', 'distance'];
 
 /**
- * Filter state in the URL (?q=&tags=a,b&sort=), so it survives switching between the map
+ * Filter state in the URL (?q=&tags=a,b&type=&sort=), so it survives switching between the map
  * and the list, reloads and the back button.
  */
 export function useSpotFilters() {
@@ -16,6 +17,7 @@ export function useSpotFilters() {
     () => ({
       q: params.get('q') ?? '',
       tags: (params.get('tags') ?? '').split(',').map(normalizeTag).filter(Boolean),
+      type: isSpotType(params.get('type')) ? (params.get('type') as SpotType) : null,
     }),
     [params],
   );
@@ -48,6 +50,11 @@ export function useSpotFilters() {
     [update],
   );
 
+  const setType = useCallback(
+    (type: SpotType | null) => update((p) => (type ? p.set('type', type) : p.delete('type'))),
+    [update],
+  );
+
   const setSort = useCallback((s: SortKey) => update((p) => (s === 'recent' ? p.delete('sort') : p.set('sort', s))), [update]);
 
   const clear = useCallback(
@@ -55,9 +62,10 @@ export function useSpotFilters() {
       update((p) => {
         p.delete('q');
         p.delete('tags');
+        p.delete('type');
       }),
     [update],
   );
 
-  return { filter, sort, setQuery, toggleTag, setSort, clear, search: params.toString() };
+  return { filter, sort, setQuery, toggleTag, setType, setSort, clear, search: params.toString() };
 }

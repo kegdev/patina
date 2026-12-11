@@ -6,7 +6,9 @@ import {
   addTags,
   distanceMeters,
   formatDistance,
+  isSpotType,
   matchesFilter,
+  typeCounts,
   normalizeTag,
   normalizeTags,
   sortSpots,
@@ -83,6 +85,29 @@ describe('matchesFilter', () => {
   it('requires every selected tag', () => {
     expect(matchesFilter(s, { q: '', tags: ['pyrex', 'books'] })).toBe(true);
     expect(matchesFilter(s, { q: '', tags: ['pyrex', 'vinyl'] })).toBe(false);
+  });
+
+  it('filters by type when one is set, combined with the other filters', () => {
+    expect(matchesFilter(s, { q: '', tags: [], type: 'antique-shop' })).toBe(true);
+    expect(matchesFilter(s, { q: '', tags: [], type: 'estate-sale' })).toBe(false);
+    expect(matchesFilter(s, { q: 'barn', tags: ['pyrex'], type: 'antique-shop' })).toBe(true);
+    expect(matchesFilter(s, { q: '', tags: [], type: null })).toBe(true);
+  });
+});
+
+describe('typeCounts', () => {
+  it('lists used types in standard order with counts', () => {
+    const counts = typeCounts([{ type: 'estate-sale' }, { type: 'antique-shop' }, { type: 'estate-sale' }]);
+    expect(counts).toEqual([
+      { type: 'antique-shop', label: 'Antique shop', count: 1 },
+      { type: 'estate-sale', label: 'Estate sale', count: 2 },
+    ]);
+  });
+
+  it('recognizes valid types', () => {
+    expect(isSpotType('flea-market')).toBe(true);
+    expect(isSpotType('casino')).toBe(false);
+    expect(isSpotType(null)).toBe(false);
   });
 });
 
