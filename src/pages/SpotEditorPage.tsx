@@ -6,7 +6,9 @@ import { useSpaces } from '../spaces/SpacesContext';
 import { useSpots } from '../spots/useSpots';
 import { MapView } from '../map/MapView';
 import type { LatLng, MapFocus } from '../map/types';
-import type { PlaceResult } from '../search';
+import { placeSearch, type PlaceSuggestion } from '../search';
+import { guessSpotType } from '../search/guessType';
+import { usePlaceDetails } from '../spots/usePlaceDetails';
 import {
   DEFAULT_SPOT_TYPE,
   LIMITS,
@@ -43,11 +45,21 @@ export function SpotEditorPage() {
   const lat = Number(params.get('lat'));
   const lng = Number(params.get('lng'));
   const tapped = params.has('lat') && Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
+  // Set when the user tapped a business on the Google map.
+  const tappedPlaceId = tapped ? params.get('placeId') : null;
 
-  return <SpotForm key={existing?.id ?? 'new'} spaceId={space.id} existing={existing} tapped={tapped} />;
+  return (
+    <SpotForm
+      key={existing?.id ?? 'new'}
+      spaceId={space.id}
+      existing={existing}
+      tapped={tapped}
+      tappedPlaceId={tappedPlaceId}
+    />
+  );
 }
 
-function initialInput(existing: Spot | undefined, tapped: LatLng | null): SpotFormInput {
+function initialInput(existing: Spot | undefined, tapped: LatLng | null, tappedPlaceId: string | null): SpotFormInput {
   if (existing) {
     return {
       name: existing.name,
@@ -66,8 +78,9 @@ function initialInput(existing: Spot | undefined, tapped: LatLng | null): SpotFo
     name: '',
     type: DEFAULT_SPOT_TYPE,
     location: tapped,
-    locationSource: tapped ? 'tap' : 'gps',
-    place: null,
+    // A tapped business pin is Google's coordinate, so it counts as a search result.
+    locationSource: tappedPlaceId ? 'search' : tapped ? 'tap' : 'gps',
+    place: tappedPlaceId ? { provider: 'google', id: tappedPlaceId, fetchedAt: Timestamp.now() } : null,
     address: '',
     notes: '',
     hours: '',
@@ -80,13 +93,24 @@ interface FormProps {
   spaceId: string;
   existing?: Spot;
   tapped: LatLng | null;
+  tappedPlaceId: string | null;
 }
 
-function SpotForm({ spaceId, existing, tapped }: FormProps) {
+function SpotForm({ spaceId, existing, tapped, tappedPlaceId }: FormProps) {
   const navigate = useNavigate();
   const { state } = useAuth();
   const { db } = useSpaces();
-  const [input, setInput] = useState<SpotFormInput>(() => initialInput(existing, tapped));
+  const [input, setInput] = useState<SpotFormInput>(() => initialInput(existing, tapped, tappedPlaceId));
+  // The picked suggestion's text, shown right away. Live details replace it when they load.
+  const [picked, setPicked] = useState<{ id: string; name: string; address: string } | null>(null);
+  const live = usePlaceDetails(input.place);
+  const linked =
+    input.place?.provider === 'google'
+      ? (live ?? (picked?.id === input.place.id ? picked : null))
+      : input.place
+        ? { name: input.place.name ?? '', address: input.place.address ?? '' }
+        : null;
+  const [resolving, setResolving] = useState(false);
   const [focus, setFocus] = useState<MapFocus | null>(() => {
     const start = existing ? { lat: existing.lat, lng: existing.lng } : tapped;
     return start ? { ...start, zoom: 17 } : null;
@@ -126,18 +150,41 @@ function SpotForm({ spaceId, existing, tapped }: FormProps) {
     }
   }, []);
 
-  function pickPlace(r: PlaceResult) {
-    setInput((prev) => ({
-      ...prev,
-      location: r.position,
-      locationSource: 'search',
-      place: { provider: r.provider, id: r.id, name: r.name, address: r.address, fetchedAt: Timestamp.now() },
-      name: prev.name.trim() ? prev.name : r.name,
-      address: prev.address.trim() ? prev.address : r.address,
-      type: !typeTouched && r.suggestedType ? r.suggestedType : prev.type,
-    }));
-    setFocus({ ...r.position, zoom: 17 });
+  // Guess the type from Google's name for a tapped business, once its details load.
+  useEffect(() => {
+    if (!live || typeTouched) return;
+    const guess = guessSpotType(live.name);
+    if (guess) setInput((prev) => ({ ...prev, type: guess }));
+  }, [live, typeTouched]);
+
+  // Only the place ID and coordinates are kept. Google's terms do not allow storing its
+  // business names or addresses, so the name field stays the user's own.
+  async function pickPlace(s: PlaceSuggestion) {
+    setResolving(true);
     setLocationNote(null);
+    try {
+      const position = await placeSearch.locate(s.id);
+      setInput((prev) => ({
+        ...prev,
+        location: position,
+        locationSource: 'search',
+        place: { provider: s.provider, id: s.id, fetchedAt: Timestamp.now() },
+        type: !typeTouched && s.suggestedType ? s.suggestedType : prev.type,
+      }));
+      setPicked({ id: s.id, name: s.primary, address: s.secondary });
+      setFocus({ ...position, zoom: 17 });
+    } catch (err) {
+      console.error('[patina] locating place failed', err);
+      setLocationNote('Could not get that place’s location. Try again, or tap the map.');
+    } finally {
+      setResolving(false);
+    }
+  }
+
+  function unlinkPlace() {
+    // Keeps the pin where it is, as the user's own coordinates.
+    setInput((prev) => ({ ...prev, place: null, locationSource: prev.locationSource === 'search' ? 'tap' : prev.locationSource }));
+    setPicked(null);
   }
 
   function setCoords(e: FormEvent) {
@@ -182,7 +229,20 @@ function SpotForm({ spaceId, existing, tapped }: FormProps) {
 
       <section className="stack" aria-label="Location">
         <h2>Location</h2>
-        <PlaceSearchBox near={input.location} onPick={pickPlace} />
+        <PlaceSearchBox near={input.location} onPick={(s) => void pickPlace(s)} />
+        {resolving && <p className="muted">Finding that place...</p>}
+        {input.place && (
+          <div className="linked-place">
+            <span>
+              {input.place.provider === 'google' ? 'On Google Maps: ' : 'Linked place: '}
+              <strong>{linked?.name || 'Linked place'}</strong>
+              {linked?.address && <span className="muted"> · {linked.address}</span>}
+            </span>
+            <button type="button" className="link" onClick={unlinkPlace}>
+              Unlink
+            </button>
+          </div>
+        )}
         <div className="row">
           <button type="button" onClick={() => void locateMe()} disabled={locating}>
             {locating ? 'Locating...' : 'Use my location'}
@@ -192,12 +252,23 @@ function SpotForm({ spaceId, existing, tapped }: FormProps) {
           className="map-picker"
           draft={input.location}
           focus={focus}
-          onMapClick={(p) => setInput((prev) => ({ ...prev, location: p, locationSource: 'tap' }))}
+          onMapClick={(p, placeId) =>
+            setInput((prev) =>
+              placeId
+                ? {
+                    ...prev,
+                    location: p,
+                    locationSource: 'search',
+                    place: { provider: 'google', id: placeId, fetchedAt: Timestamp.now() },
+                  }
+                : { ...prev, location: p, locationSource: 'tap' },
+            )
+          }
           onDraftChange={(p) => setInput((prev) => ({ ...prev, location: p, locationSource: 'tap' }))}
         />
         <p className="muted">
           {input.location
-            ? 'Drag the pin or tap the map to adjust.'
+            ? 'Drag the pin or tap the map to adjust. Tap a business on the map to link it.'
             : 'Search, use your location, or tap the map to place the pin.'}
         </p>
         {locationNote && (
@@ -227,9 +298,12 @@ function SpotForm({ spaceId, existing, tapped }: FormProps) {
           value={input.name}
           onChange={(e) => set('name', e.target.value)}
           maxLength={LIMITS.name}
-          placeholder="Rusty Barn Antiques"
+          placeholder={linked?.name || 'Rusty Barn Antiques'}
           required
         />
+        {input.place?.provider === 'google' && !input.name.trim() && (
+          <p className="muted hint">Type your own name for this spot. Google’s name shows on the spot when you’re online.</p>
+        )}
 
         <label htmlFor="spot-type">Type</label>
         <select

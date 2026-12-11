@@ -3,18 +3,31 @@ import type { SpotType } from '../services/spotService';
 
 // Provider-neutral place search. The app uses `placeSearch` from ./index, never a provider directly.
 
-export interface PlaceResult {
+export interface PlaceSuggestion {
   provider: 'osm' | 'google';
   id: string;
-  name: string;
-  address: string;
-  position: LatLng;
-  /** A best guess from the provider's category, if any. */
+  /** Usually the business name. */
+  primary: string;
+  /** Usually the street and city. */
+  secondary: string;
+  /** A best guess from the name, if any. */
   suggestedType?: SpotType;
 }
 
+export interface PlaceDetails {
+  name: string;
+  address: string;
+  position: LatLng;
+}
+
 export interface PlaceSearch {
-  /** Shown under results, as the data license requires. */
+  /** Shown with results, as the provider's terms require. */
   attribution: string;
-  search(query: string, near?: LatLng | null): Promise<PlaceResult[]>;
+  search(query: string, near?: LatLng | null): Promise<PlaceSuggestion[]>;
+  /** The coordinates of a chosen suggestion. Ends the search session. */
+  locate(id: string): Promise<LatLng>;
+  /** Current coordinates of a saved place, outside any search session. */
+  position(id: string): Promise<LatLng>;
+  /** Current name, address and coordinates, for display. Not for storage (see docs/data-model.md). */
+  details(id: string): Promise<PlaceDetails>;
 }

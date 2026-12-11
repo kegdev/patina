@@ -11,7 +11,7 @@ Modeled on Hearth (`e:\repos\hearth`), trimmed for size.
 | Styling | Plain CSS (CSS modules or a single stylesheet) | Hearth uses Bootstrap. Patina skips it to keep the bundle small and the layout mobile-first |
 | Routing | React Router | Few routes: map, list, spot, settings |
 | State | Firestore live listeners plus small React state. Add Zustand only if needed | Firestore's local cache is the offline store |
-| Map | Leaflet and react-leaflet, OpenStreetMap tiles | No API key |
+| Map | Google Maps JavaScript API, loaded at runtime with `@googlemaps/js-api-loader` | Needs a browser key and a billing account. See [decisions.md](decisions.md) #7 |
 | Backend | Firebase Auth (Google) and Firestore | Modular SDK imports only, to keep the bundle small |
 | PWA | vite-plugin-pwa (Workbox) | Same approach as Hearth |
 | Images | browser-image-compression | Same as Hearth |
@@ -30,7 +30,8 @@ patina/
     components/     UI pieces (MapView, SpotCard, TagInput, PhotoGrid, ...)
     pages/          Route components
     services/       firebase.ts, spaceService, spotService, photoService, mapLinks
-    map/            MapProvider interface and the Leaflet implementation
+    map/            MapView interface and the Google Maps implementation
+    search/         PlaceSearch interface and the Google Places implementation
     types/
     utils/
   .github/workflows/deploy.yml
@@ -44,7 +45,8 @@ All Firebase settings come from `VITE_FIREBASE_*` env vars. Nothing project-spec
 
 Other env vars:
 - `VITE_BASE_PATH` sets the Vite `base`. It defaults to `/`. Set it to `/<repo>/` for a project Pages site.
-- `VITE_TILE_URL` and `VITE_TILE_ATTRIBUTION` let a fork swap tile providers.
+- `VITE_GOOGLE_MAPS_API_KEY` (required) is the browser key for Maps JavaScript API and Places API (New).
+- `VITE_GOOGLE_MAPS_MAP_ID` (optional) is the map ID used for vector maps and Advanced Markers. It defaults to `DEMO_MAP_ID`, which is meant for development.
 
 ## Offline strategy
 
@@ -54,17 +56,19 @@ Other env vars:
 
 **Photos:** They are Firestore documents, so they follow the same cache and queue.
 
-**Map tiles:** Workbox runtime caching with a CacheFirst strategy and an expiration cap on entry count. Only tiles the user has viewed are cached. The OSM tile usage policy forbids bulk prefetching, so Patina will not offer "download this region". If that is wanted later, it needs a provider that allows it.
+**Map:** Google's terms do not allow caching map tiles, so the map needs a connection. When it cannot load or the device goes offline, the home screen shows the spot list instead. Spot details, notes, photos and the open-in-maps buttons all work offline from the Firestore cache.
 
 **Conflicts:** Last write wins per document. Two people editing the same spot's notes offline at the same time is rare for this use. If it becomes a problem, split notes into per-user entries.
 
 ## Map layer
 
-A small `MapProvider` interface (render map, render markers, handle tap, fit bounds). v1 implements it with Leaflet. A Google Maps display provider could be added later. The rest of the app never imports Leaflet directly.
+A small `MapView` component in `src/map/` (markers, a draggable draft pin, the user's location, focus, taps). The Google implementation is lazy-loaded, and the Maps script itself comes from Google at runtime. Tapping a business icon on the map passes its place ID, so a shop can be saved straight from the map. The rest of the app never uses the Google SDK directly.
 
 ## Search
 
-Place and address search uses Photon (OpenStreetMap data) through the `PlaceSearch` interface in `src/search/`. It runs only when the user presses Search, as the public server asks. The search is biased toward the current pin. Search needs a connection. GPS, map taps and typed coordinates work offline. Switching to Google later means adding a provider in `src/search/` and a map in `src/map/` (see [decisions.md](decisions.md) #7).
+Place and address search calls Places API (New) over REST through the `PlaceSearch` interface in `src/search/`. It runs when the user presses Search and is biased toward the current pin. Each search uses a session token, and choosing a result ends the session with a location-only Place Details call (Essentials), so the autocomplete requests are free. Live names and addresses for display use a separate Place Details call (Pro) and are cached in memory only. Search needs a connection. GPS, map taps and typed coordinates work offline.
+
+**Storage rules:** Only the place ID is stored, along with coordinates that are refreshed within 30 days (see [data-model.md](data-model.md#provider-data)). The refresh runs when the map screen loads online.
 
 ## Map handoff
 

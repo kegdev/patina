@@ -35,8 +35,9 @@ export function spotTypeLabel(type: string): string {
 export type LocationSource = 'gps' | 'tap' | 'search' | 'manual';
 
 /**
- * The search result a spot was created from. With OSM (Photon), name and address can be
- * stored. A Google provider would store only provider, id and fetchedAt (see docs/data-model.md).
+ * The search result a spot is linked to. For Google, only provider, id (the place ID) and
+ * fetchedAt are stored, as Google's terms require. name and address exist only on spots
+ * saved from OSM search during the phase 2 trial (see docs/data-model.md).
  */
 export interface PlaceRef {
   provider: 'osm' | 'google';
@@ -212,6 +213,29 @@ export function createSpot(
 
 export function updateSpot(db: Firestore, spaceId: string, spotId: string, fields: SpotFields): Promise<void> {
   return updateDoc(doc(spotsCol(db, spaceId), spotId), { ...fields, updatedAt: serverTimestamp() });
+}
+
+/**
+ * Google allows caching Places coordinates for 30 days. Refresh a little early. Only
+ * coordinates that came from Google search need this. GPS, taps and typed coordinates are
+ * the user's own.
+ */
+export const COORDINATE_MAX_AGE_MS = 25 * 24 * 60 * 60 * 1000;
+
+export function needsCoordinateRefresh(spot: Pick<Spot, 'locationSource' | 'place'>, now = Date.now()): boolean {
+  if (spot.locationSource !== 'search' || spot.place?.provider !== 'google') return false;
+  const fetched = spot.place.fetchedAt?.toMillis?.();
+  return typeof fetched !== 'number' || now - fetched > COORDINATE_MAX_AGE_MS;
+}
+
+/** Writes refreshed provider coordinates. */
+export function refreshSpotCoordinates(db: Firestore, spaceId: string, spotId: string, position: LatLng): Promise<void> {
+  return updateDoc(doc(spotsCol(db, spaceId), spotId), {
+    lat: position.lat,
+    lng: position.lng,
+    'place.fetchedAt': Timestamp.now(),
+    updatedAt: serverTimestamp(),
+  });
 }
 
 const BATCH_LIMIT = 450;

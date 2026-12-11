@@ -5,12 +5,14 @@ import { useSpots } from '../spots/useSpots';
 import { MapView } from '../map/MapView';
 import { spotTypeLabel } from '../services/spotService';
 import { OpenInMaps } from '../components/OpenInMaps';
+import { usePlaceDetails } from '../spots/usePlaceDetails';
 
 export function SpotDetailPage() {
   const { spaceId, spotId } = useParams();
   const { db } = useSpaces();
   const { spots, loading } = useSpots(db, spaceId);
   const spot = spots.find((s) => s.id === spotId);
+  const live = usePlaceDetails(spot?.place);
 
   const markers = useMemo(
     () => (spot ? [{ id: spot.id, position: { lat: spot.lat, lng: spot.lng }, label: spot.name }] : []),
@@ -68,6 +70,18 @@ export function SpotDetailPage() {
         )}
       </dl>
 
+      {spot.place?.provider === 'google' && (
+        <p className="linked-place">
+          {live ? (
+            <span>
+              On Google Maps: <strong>{live.name}</strong>
+              {live.address && <span className="muted"> · {live.address}</span>}
+            </span>
+          ) : (
+            <span className="muted">Linked to a place on Google Maps.</span>
+          )}
+        </p>
+      )}
       {spot.place?.provider === 'osm' && <p className="attribution">Place data © OpenStreetMap contributors.</p>}
 
       <Link className="button" to={`/spaces/${spaceId}/spots/${spot.id}/edit`}>

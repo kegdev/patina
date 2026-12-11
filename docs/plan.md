@@ -12,12 +12,12 @@
 
 - Route planning or multi-stop trips. Navigation is handed to the user's maps app.
 - Public sharing or social features.
-- Google Maps or Google Places. v1 tries OpenStreetMap search first (see [decisions.md](decisions.md), #7).
+- Working without a Google key. Forks need a Google Cloud billing account (see [decisions.md](decisions.md), #7).
 - Firebase Storage. It needs the paid Blaze plan, so photos go in Firestore (see [decisions.md](decisions.md)).
 
 ## Core features (v1)
 
-- **Map view:** Leaflet with OpenStreetMap tiles. Pins for every spot. Tap a pin to see a summary card.
+- **Map view:** Google Maps. Pins for every spot. Tap a pin to see a summary card. Tap a business on the map to save it.
 - **Add spot:** Pin from current GPS location, by tapping the map, or by entering coordinates or an address. Fields: name, type, notes, tags, optional rating, optional hours.
 - **Tags:** Free-form, with suggestions from existing tags. Filter the map and list by tag.
 - **Photos:** Take or choose photos. Compress on the device, then attach them to a spot with an optional caption.
@@ -33,10 +33,10 @@
 |---|---|
 | 0. Scaffold | Vite, React and TypeScript app with PWA config, env handling, and a manual-only GitHub Pages workflow. Nothing goes live until v1 is done |
 | 1. Auth and spaces | Google sign-in, create a space, add members by email, Firestore rules |
-| 2. Map and spots | Leaflet map, add, edit and delete spots, geolocation, place and address search (Photon), open-in-maps buttons, delete space |
+| 2. Map and spots | Google map, add, edit and delete spots, geolocation, Google place search, open-in-maps buttons, delete space |
 | 3. Tags and search | Tag input, filters, list view, text search |
 | 4. Photos | Capture, compress, store, view and delete photos on a spot |
-| 5. Offline polish | Verify offline reads and writes, tile caching, install prompt, update prompt, sync status indicator |
+| 5. Offline polish | Verify offline reads and writes, offline list fallback, install prompt, update prompt, sync status indicator |
 | 6. Open-source readiness | Setup guide tested from a clean fork, `.env.example`, LICENSE, screenshots |
 
 ## Open questions

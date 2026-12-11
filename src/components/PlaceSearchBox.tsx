@@ -1,15 +1,15 @@
 import { useState, type FormEvent } from 'react';
 import type { LatLng } from '../map/types';
-import { placeSearch, type PlaceResult } from '../search';
+import { placeSearch, type PlaceSuggestion } from '../search';
 
 interface Props {
   near?: LatLng | null;
-  onPick: (result: PlaceResult) => void;
+  onPick: (suggestion: PlaceSuggestion) => void;
 }
 
 export function PlaceSearchBox({ near, onPick }: Props) {
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<PlaceResult[] | null>(null);
+  const [results, setResults] = useState<PlaceSuggestion[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -35,9 +35,9 @@ export function PlaceSearchBox({ near, onPick }: Props) {
     }
   }
 
-  function pick(r: PlaceResult) {
+  function pick(s: PlaceSuggestion) {
     setResults(null);
-    onPick(r);
+    onPick(s);
   }
 
   return (
@@ -68,8 +68,8 @@ export function PlaceSearchBox({ near, onPick }: Props) {
               {results.map((r) => (
                 <li key={r.id}>
                   <button type="button" className="result" onClick={() => pick(r)}>
-                    <strong>{r.name}</strong>
-                    {r.address && r.address !== r.name && <span className="muted">{r.address}</span>}
+                    <strong>{r.primary}</strong>
+                    {r.secondary && <span className="muted">{r.secondary}</span>}
                   </button>
                 </li>
               ))}

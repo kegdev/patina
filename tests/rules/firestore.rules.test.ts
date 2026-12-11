@@ -190,6 +190,15 @@ describe('spots', () => {
     );
   });
 
+  it('accepts a Google-linked spot that stores only the place ID', async () => {
+    await assertSucceeds(
+      setDoc(
+        doc(as(SAM), 'spaces/s1/spots/p2'),
+        newSpot(SAM.uid, { place: { provider: 'google', id: 'ChIJabc', fetchedAt: Timestamp.now() }, address: '' }),
+      ),
+    );
+  });
+
   it('blocks non-members', async () => {
     await assertFails(getDoc(doc(as(EVE), 'spaces/s1/spots/p1')));
     await assertFails(setDoc(doc(as(EVE), 'spaces/s1/spots/p2'), newSpot(EVE.uid)));

@@ -1,5 +1,7 @@
-// Provider-neutral map types. The rest of the app uses these and <MapView>, never Leaflet
-// directly, so the map provider can be swapped (see docs/decisions.md).
+import type { ReactNode } from 'react';
+
+// Provider-neutral map types. The rest of the app uses these and <MapView>, never the map
+// provider's SDK directly (see docs/decisions.md).
 
 export interface LatLng {
   lat: number;
@@ -26,7 +28,12 @@ export interface MapViewProps {
   focus?: MapFocus | null;
   /** Fit the view to the markers the first time they load. */
   fitMarkers?: boolean;
-  onMapClick?: (point: LatLng) => void;
+  /** Full-screen maps pan with one finger. Embedded maps need two, so the page can scroll. */
+  fullscreen?: boolean;
+  /** Shown instead of the map when it cannot load, for example offline. */
+  fallback?: ReactNode;
+  /** placeId is set when the user tapped a business or landmark on the map. */
+  onMapClick?: (point: LatLng, placeId?: string) => void;
   onMarkerClick?: (id: string) => void;
   onDraftChange?: (point: LatLng) => void;
   className?: string;

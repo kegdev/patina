@@ -9,16 +9,17 @@ export interface FirebaseConfig {
 
 export interface AppConfig {
   firebase: FirebaseConfig;
-  googleMapsApiKey?: string;
-  tileUrl: string;
-  tileAttribution: string;
+  /** Browser key for Maps JavaScript API and Places API (New). */
+  googleMapsApiKey: string;
+  /** Map ID for vector maps and Advanced Markers. DEMO_MAP_ID works for development. */
+  googleMapsMapId: string;
 }
 
 export type ConfigResult =
   | { ok: true; config: AppConfig }
   | { ok: false; missing: string[] };
 
-const REQUIRED = {
+const FIREBASE_VARS = {
   apiKey: 'VITE_FIREBASE_API_KEY',
   authDomain: 'VITE_FIREBASE_AUTH_DOMAIN',
   projectId: 'VITE_FIREBASE_PROJECT_ID',
@@ -27,9 +28,8 @@ const REQUIRED = {
   appId: 'VITE_FIREBASE_APP_ID',
 } as const;
 
-const DEFAULT_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const DEFAULT_TILE_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const GOOGLE_KEY_VAR = 'VITE_GOOGLE_MAPS_API_KEY';
+const DEFAULT_MAP_ID = 'DEMO_MAP_ID';
 
 type Env = Record<string, string | undefined>;
 
@@ -44,21 +44,22 @@ export function readConfig(env: Env): ConfigResult {
   const firebase: Partial<FirebaseConfig> = {};
   const missing: string[] = [];
 
-  for (const [field, name] of Object.entries(REQUIRED)) {
+  for (const [field, name] of Object.entries(FIREBASE_VARS)) {
     const value = clean(env[name]);
     if (value) firebase[field as keyof FirebaseConfig] = value;
     else missing.push(name);
   }
+  const googleMapsApiKey = clean(env[GOOGLE_KEY_VAR]);
+  if (!googleMapsApiKey) missing.push(GOOGLE_KEY_VAR);
 
-  if (missing.length > 0) return { ok: false, missing };
+  if (missing.length > 0 || !googleMapsApiKey) return { ok: false, missing };
 
   return {
     ok: true,
     config: {
       firebase: firebase as FirebaseConfig,
-      googleMapsApiKey: clean(env.VITE_GOOGLE_MAPS_API_KEY),
-      tileUrl: clean(env.VITE_TILE_URL) ?? DEFAULT_TILE_URL,
-      tileAttribution: clean(env.VITE_TILE_ATTRIBUTION) ?? DEFAULT_TILE_ATTRIBUTION,
+      googleMapsApiKey,
+      googleMapsMapId: clean(env.VITE_GOOGLE_MAPS_MAP_ID) ?? DEFAULT_MAP_ID,
     },
   };
 }

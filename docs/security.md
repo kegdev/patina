@@ -71,7 +71,7 @@ Notes:
 ## Other points
 
 - Firebase web config values (API key, project id) are identifiers, not secrets. The rules are what protect data. Restrict the API key to the deployed domain in Google Cloud Console.
-- The Google Maps key ships in the browser bundle. Restrict it by HTTP referrer and to Places API (New) and Geocoding API, and set daily quotas and a budget alert.
+- The Google Maps key ships in the browser bundle. Restrict it by HTTP referrer and to Maps JavaScript API and Places API (New), and set daily quotas and a budget alert.
 - Add the deployed domain to Firebase Auth's authorized domains.
 - No secrets are committed. `.env` is git-ignored. `.env.example` lists the variable names only.
 - Photos may contain location metadata. The compression step re-encodes images and drops EXIF data.

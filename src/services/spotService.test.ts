@@ -1,6 +1,38 @@
 import { describe, expect, it } from 'vitest';
 import { Timestamp } from 'firebase/firestore';
-import { saleDateInputValue, validateSpot, type SpotFormInput } from './spotService';
+import {
+  COORDINATE_MAX_AGE_MS,
+  needsCoordinateRefresh,
+  saleDateInputValue,
+  validateSpot,
+  type SpotFormInput,
+} from './spotService';
+
+describe('needsCoordinateRefresh', () => {
+  const now = Date.now();
+  const google = (ageMs: number) => ({
+    provider: 'google' as const,
+    id: 'ChIJ1',
+    fetchedAt: Timestamp.fromMillis(now - ageMs),
+  });
+
+  it('refreshes Google search coordinates older than the limit', () => {
+    expect(needsCoordinateRefresh({ locationSource: 'search', place: google(COORDINATE_MAX_AGE_MS + 1) }, now)).toBe(true);
+    expect(needsCoordinateRefresh({ locationSource: 'search', place: google(1000) }, now)).toBe(false);
+  });
+
+  it('leaves the user’s own coordinates alone, even when linked to a Google place', () => {
+    for (const source of ['gps', 'tap', 'manual'] as const) {
+      expect(needsCoordinateRefresh({ locationSource: source, place: google(COORDINATE_MAX_AGE_MS * 2) }, now)).toBe(false);
+    }
+  });
+
+  it('leaves OSM and unlinked spots alone', () => {
+    const osm = { provider: 'osm' as const, id: 'N1', fetchedAt: Timestamp.fromMillis(0) };
+    expect(needsCoordinateRefresh({ locationSource: 'search', place: osm }, now)).toBe(false);
+    expect(needsCoordinateRefresh({ locationSource: 'search', place: null }, now)).toBe(false);
+  });
+});
 
 const base: SpotFormInput = {
   name: ' Rusty Barn ',

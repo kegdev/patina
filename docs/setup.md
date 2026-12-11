@@ -19,17 +19,17 @@ Status: outline. Fill in exact commands and screenshots during phase 6, after te
 
 Do not enable Cloud Storage. Patina does not use it.
 
-## 2. Google Maps Platform key (not used yet)
+## 2. Create a Google Maps Platform key
 
-Skip this for now. v1 uses OpenStreetMap for the map and search, and needs no key. These steps apply only if Patina switches to Google (see [decisions.md](decisions.md) #7). If it does, enable **Maps JavaScript API** and **Places API (New)** instead of Geocoding API.
+Patina uses Google Maps for the map and Google Places for search, so a key is required.
 
 1. In the [Google Cloud console](https://console.cloud.google.com), create a **separate project** (for example `patina-maps`). Do not use the Firebase project. Linking billing to it can move Firebase off the Spark plan.
 2. Under **Billing**, link a billing account. Light personal use stays inside the free monthly caps.
-3. Under **APIs & Services > Library**, enable **Places API (New)** and **Geocoding API**.
+3. Under **APIs & Services > Library**, enable **Maps JavaScript API** and **Places API (New)**.
 4. Under **APIs & Services > Credentials**, create an **API key**.
 5. Restrict the key:
    - **Application restrictions:** Websites. Add `http://localhost:5173/*` now, and your deployed origin (for example `https://patina.example.com/*`) at launch.
-   - **API restrictions:** only Places API (New) and Geocoding API.
+   - **API restrictions:** only Maps JavaScript API and Places API (New).
 6. Under **Billing > Budgets & alerts**, add a small budget with email alerts. On each API's **Quotas** page, lower the daily request limit (for example 500).
 
 ## 3. Configure locally
@@ -57,8 +57,7 @@ Optional:
 
 ```
 VITE_BASE_PATH=/            # use /<repo>/ for a project Pages site
-VITE_TILE_URL=              # custom tile server
-VITE_TILE_ATTRIBUTION=
+VITE_GOOGLE_MAPS_MAP_ID=    # map ID from Google Maps Platform > Map Management. Defaults to DEMO_MAP_ID
 ```
 
 Deploy the Firestore rules with the Firebase CLI (installed as a dev dependency):

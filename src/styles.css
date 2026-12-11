@@ -303,10 +303,55 @@ h2 {
 }
 
 .user-dot {
-  fill: #2a6fdb;
-  fill-opacity: 0.9;
-  stroke: #fff;
-  stroke-width: 3;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #2a6fdb;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2);
+}
+
+.map-fallback {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  padding: 1rem;
+  background: var(--paper);
+}
+
+.spot-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.spot-list li + li {
+  border-top: 1px solid #e4ddcf;
+}
+
+.spot-list a {
+  display: flex;
+  flex-direction: column;
+  padding: 0.6rem 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.linked-place {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #e4ddcf;
+  border-radius: 8px;
+  background: #fff;
+  margin: 0;
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.9rem;
 }
 
 /* Search */
