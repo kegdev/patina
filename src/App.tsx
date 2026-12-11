@@ -7,6 +7,8 @@ import { SpacesProvider } from './spaces/SpacesContext';
 import { SignInPage } from './pages/SignInPage';
 import { HomePage } from './pages/HomePage';
 import { SpaceSettingsPage } from './pages/SpaceSettingsPage';
+import { SpotEditorPage } from './pages/SpotEditorPage';
+import { SpotDetailPage } from './pages/SpotDetailPage';
 import type { Firestore } from 'firebase/firestore';
 
 export function App() {
@@ -37,6 +39,9 @@ function Gate({ db }: { db: Firestore }) {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/spaces/:spaceId" element={<SpaceSettingsPage />} />
+        <Route path="/spaces/:spaceId/spots/new" element={<SpotEditorPage />} />
+        <Route path="/spaces/:spaceId/spots/:spotId" element={<SpotDetailPage />} />
+        <Route path="/spaces/:spaceId/spots/:spotId/edit" element={<SpotEditorPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </SpacesProvider>

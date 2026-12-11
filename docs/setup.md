@@ -19,9 +19,9 @@ Status: outline. Fill in exact commands and screenshots during phase 6, after te
 
 Do not enable Cloud Storage. Patina does not use it.
 
-## 2. Create a Google Maps Platform key
+## 2. Google Maps Platform key (not used yet)
 
-Patina uses Google for place and address search. The map itself is OpenStreetMap.
+Skip this for now. v1 uses OpenStreetMap for the map and search, and needs no key. These steps apply only if Patina switches to Google (see [decisions.md](decisions.md) #7). If it does, enable **Maps JavaScript API** and **Places API (New)** instead of Geocoding API.
 
 1. In the [Google Cloud console](https://console.cloud.google.com), create a **separate project** (for example `patina-maps`). Do not use the Firebase project. Linking billing to it can move Firebase off the Spark plan.
 2. Under **Billing**, link a billing account. Light personal use stays inside the free monthly caps.

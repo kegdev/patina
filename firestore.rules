@@ -36,6 +36,46 @@ service cloud.firestore {
         && d.updatedAt == request.time;
     }
 
+    function optString(d, key, max) {
+      return !(key in d) || (d[key] is string && d[key].size() <= max);
+    }
+
+    // Where a spot came from in search. OSM data may be stored. A Google place keeps only
+    // provider, id and fetchedAt (see docs/data-model.md).
+    function validPlace(p) {
+      return p == null || (p is map
+        && p.keys().hasOnly(['provider', 'id', 'name', 'address', 'fetchedAt'])
+        && p.keys().hasAll(['provider', 'id', 'fetchedAt'])
+        && p.provider in ['osm', 'google']
+        && p.id is string && p.id.size() > 0 && p.id.size() <= 300
+        && optString(p, 'name', 300)
+        && optString(p, 'address', 500)
+        && p.fetchedAt is timestamp);
+    }
+
+    function validSpot(d) {
+      return d.keys().hasOnly(['name', 'type', 'lat', 'lng', 'locationSource', 'place', 'address',
+          'notes', 'hours', 'tags', 'rating', 'saleDate', 'photoCount', 'coverThumb',
+          'createdBy', 'createdAt', 'updatedAt'])
+        && d.keys().hasAll(['name', 'type', 'lat', 'lng', 'locationSource', 'tags',
+          'createdBy', 'createdAt', 'updatedAt'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 120
+        && d.type in ['antique-shop', 'antique-mall', 'estate-sale', 'thrift', 'flea-market', 'yard-sale', 'other']
+        && d.lat is number && d.lat >= -90 && d.lat <= 90
+        && d.lng is number && d.lng >= -180 && d.lng <= 180
+        && d.locationSource in ['gps', 'tap', 'search', 'manual']
+        && (!('place' in d) || validPlace(d.place))
+        && optString(d, 'address', 300)
+        && optString(d, 'notes', 5000)
+        && optString(d, 'hours', 300)
+        && d.tags is list && d.tags.size() <= 30
+        && (!('rating' in d) || d.rating == null || (d.rating is int && d.rating >= 1 && d.rating <= 5))
+        && (!('saleDate' in d) || d.saleDate == null || d.saleDate is timestamp)
+        && (!('photoCount' in d) || (d.photoCount is int && d.photoCount >= 0))
+        && (!('coverThumb' in d) || d.coverThumb == null || (d.coverThumb is string && d.coverThumb.size() < 20000))
+        && d.updatedAt == request.time;
+    }
+
     match /spaces/{spaceId} {
       // Lets a member list their spaces with where('memberEmails', 'array-contains', email).
       allow read: if signedIn() && email() in resource.data.memberEmails;
@@ -56,13 +96,16 @@ service cloud.firestore {
 
       allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
 
-      // Spot and photo field validation is tightened in phase 2 and phase 4.
       match /spots/{spotId} {
         allow read: if isMember(spaceId);
         allow create: if isMember(spaceId)
-          && request.resource.data.createdBy == request.auth.uid;
+          && validSpot(request.resource.data)
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt == request.time;
         allow update: if isMember(spaceId)
-          && request.resource.data.createdBy == resource.data.createdBy;
+          && validSpot(request.resource.data)
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.createdAt == resource.data.createdAt;
         allow delete: if isMember(spaceId);
 
         match /photos/{photoId} {

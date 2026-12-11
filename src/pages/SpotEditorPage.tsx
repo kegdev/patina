@@ -1,0 +1,316 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Timestamp } from 'firebase/firestore';
+import { useAuth } from '../auth/AuthContext';
+import { useSpaces } from '../spaces/SpacesContext';
+import { useSpots } from '../spots/useSpots';
+import { MapView } from '../map/MapView';
+import type { LatLng, MapFocus } from '../map/types';
+import type { PlaceResult } from '../search';
+import {
+  DEFAULT_SPOT_TYPE,
+  LIMITS,
+  SPOT_TYPES,
+  createSpot,
+  deleteSpot,
+  saleDateInputValue,
+  updateSpot,
+  validateSpot,
+  type Spot,
+  type SpotFormInput,
+} from '../services/spotService';
+import { getCurrentPosition, parseLatLng } from '../utils/geolocation';
+import { PlaceSearchBox } from '../components/PlaceSearchBox';
+
+export function SpotEditorPage() {
+  const { spaceId, spotId } = useParams();
+  const [params] = useSearchParams();
+  const { db, spaces, loading: spacesLoading } = useSpaces();
+  const { spots, loading } = useSpots(db, spaceId);
+  const space = spaces.find((s) => s.id === spaceId);
+  const existing = spotId ? spots.find((s) => s.id === spotId) : undefined;
+
+  if (spacesLoading || (spotId && loading)) return <main className="screen">Loading...</main>;
+  if (!space || (spotId && !existing)) {
+    return (
+      <main className="screen">
+        <p>This spot was not found.</p>
+        <Link to="/">Back to the map</Link>
+      </main>
+    );
+  }
+
+  const lat = Number(params.get('lat'));
+  const lng = Number(params.get('lng'));
+  const tapped = params.has('lat') && Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
+
+  return <SpotForm key={existing?.id ?? 'new'} spaceId={space.id} existing={existing} tapped={tapped} />;
+}
+
+function initialInput(existing: Spot | undefined, tapped: LatLng | null): SpotFormInput {
+  if (existing) {
+    return {
+      name: existing.name,
+      type: existing.type,
+      location: { lat: existing.lat, lng: existing.lng },
+      locationSource: existing.locationSource,
+      place: existing.place,
+      address: existing.address,
+      notes: existing.notes,
+      hours: existing.hours,
+      rating: existing.rating ? String(existing.rating) : '',
+      saleDate: saleDateInputValue(existing.saleDate),
+    };
+  }
+  return {
+    name: '',
+    type: DEFAULT_SPOT_TYPE,
+    location: tapped,
+    locationSource: tapped ? 'tap' : 'gps',
+    place: null,
+    address: '',
+    notes: '',
+    hours: '',
+    rating: '',
+    saleDate: '',
+  };
+}
+
+interface FormProps {
+  spaceId: string;
+  existing?: Spot;
+  tapped: LatLng | null;
+}
+
+function SpotForm({ spaceId, existing, tapped }: FormProps) {
+  const navigate = useNavigate();
+  const { state } = useAuth();
+  const { db } = useSpaces();
+  const [input, setInput] = useState<SpotFormInput>(() => initialInput(existing, tapped));
+  const [focus, setFocus] = useState<MapFocus | null>(() => {
+    const start = existing ? { lat: existing.lat, lng: existing.lng } : tapped;
+    return start ? { ...start, zoom: 17 } : null;
+  });
+  const [typeTouched, setTypeTouched] = useState(Boolean(existing));
+  const [locating, setLocating] = useState(false);
+  const [coordText, setCoordText] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [locationNote, setLocationNote] = useState<string | null>(null);
+
+  const set = <K extends keyof SpotFormInput>(key: K, value: SpotFormInput[K]) =>
+    setInput((prev) => ({ ...prev, [key]: value }));
+
+  function moveTo(location: LatLng, locationSource: SpotFormInput['locationSource'], zoom = 17) {
+    setInput((prev) => ({ ...prev, location, locationSource }));
+    setFocus({ ...location, zoom });
+  }
+
+  async function locateMe() {
+    setLocating(true);
+    setLocationNote(null);
+    try {
+      moveTo(await getCurrentPosition(), 'gps');
+    } catch (err) {
+      setLocationNote((err as Error).message);
+    } finally {
+      setLocating(false);
+    }
+  }
+
+  // A new spot without a tapped pin starts at the device location: you are usually at the shop.
+  const autoLocated = useRef(false);
+  useEffect(() => {
+    if (!existing && !tapped && !autoLocated.current) {
+      autoLocated.current = true;
+      void locateMe();
+    }
+  }, []);
+
+  function pickPlace(r: PlaceResult) {
+    setInput((prev) => ({
+      ...prev,
+      location: r.position,
+      locationSource: 'search',
+      place: { provider: r.provider, id: r.id, name: r.name, address: r.address, fetchedAt: Timestamp.now() },
+      name: prev.name.trim() ? prev.name : r.name,
+      address: prev.address.trim() ? prev.address : r.address,
+      type: !typeTouched && r.suggestedType ? r.suggestedType : prev.type,
+    }));
+    setFocus({ ...r.position, zoom: 17 });
+    setLocationNote(null);
+  }
+
+  function setCoords(e: FormEvent) {
+    e.preventDefault();
+    const p = parseLatLng(coordText);
+    if (!p) return setLocationNote('Enter coordinates as "latitude, longitude", for example 39.96, -83.00.');
+    setLocationNote(null);
+    moveTo(p, 'manual');
+  }
+
+  function save(e: FormEvent) {
+    e.preventDefault();
+    if (state.status !== 'signedIn') return;
+    const result = validateSpot(input);
+    if (!result.ok) return setError(result.error);
+    setError(null);
+    const logFailure = (err: unknown) => console.error('[patina] saving spot failed', err);
+    // Writes are queued locally, so don't wait for the server.
+    if (existing) {
+      updateSpot(db, spaceId, existing.id, result.value).catch(logFailure);
+      navigate(`/spaces/${spaceId}/spots/${existing.id}`, { replace: true });
+    } else {
+      const { id, done } = createSpot(db, spaceId, state.user.uid, result.value);
+      done.catch(logFailure);
+      navigate(`/spaces/${spaceId}/spots/${id}`, { replace: true });
+    }
+  }
+
+  function remove() {
+    if (!existing) return;
+    if (!confirm(`Delete "${existing.name}"? This cannot be undone.`)) return;
+    deleteSpot(db, spaceId, existing.id).catch((err) => console.error('[patina] deleting spot failed', err));
+    navigate('/', { replace: true });
+  }
+
+  const showSaleDate = input.type === 'estate-sale' || input.type === 'yard-sale' || Boolean(input.saleDate);
+
+  return (
+    <main className="screen stack">
+      <Link to={existing ? `/spaces/${spaceId}/spots/${existing.id}` : '/'}>&larr; Cancel</Link>
+      <h1>{existing ? 'Edit spot' : 'New spot'}</h1>
+
+      <section className="stack" aria-label="Location">
+        <h2>Location</h2>
+        <PlaceSearchBox near={input.location} onPick={pickPlace} />
+        <div className="row">
+          <button type="button" onClick={() => void locateMe()} disabled={locating}>
+            {locating ? 'Locating...' : 'Use my location'}
+          </button>
+        </div>
+        <MapView
+          className="map-picker"
+          draft={input.location}
+          focus={focus}
+          onMapClick={(p) => setInput((prev) => ({ ...prev, location: p, locationSource: 'tap' }))}
+          onDraftChange={(p) => setInput((prev) => ({ ...prev, location: p, locationSource: 'tap' }))}
+        />
+        <p className="muted">
+          {input.location
+            ? 'Drag the pin or tap the map to adjust.'
+            : 'Search, use your location, or tap the map to place the pin.'}
+        </p>
+        {locationNote && (
+          <p className="error" role="alert">
+            {locationNote}
+          </p>
+        )}
+        <details>
+          <summary>Enter coordinates</summary>
+          <form className="row" onSubmit={setCoords}>
+            <input
+              aria-label="Coordinates"
+              value={coordText}
+              onChange={(e) => setCoordText(e.target.value)}
+              placeholder="39.96, -83.00"
+              inputMode="decimal"
+            />
+            <button type="submit">Set</button>
+          </form>
+        </details>
+      </section>
+
+      <form className="stack" onSubmit={save}>
+        <label htmlFor="spot-name">Name</label>
+        <input
+          id="spot-name"
+          value={input.name}
+          onChange={(e) => set('name', e.target.value)}
+          maxLength={LIMITS.name}
+          placeholder="Rusty Barn Antiques"
+          required
+        />
+
+        <label htmlFor="spot-type">Type</label>
+        <select
+          id="spot-type"
+          value={input.type}
+          onChange={(e) => {
+            setTypeTouched(true);
+            set('type', e.target.value);
+          }}
+        >
+          {SPOT_TYPES.map((t) => (
+            <option key={t.value} value={t.value}>
+              {t.label}
+            </option>
+          ))}
+        </select>
+
+        <label htmlFor="spot-address">Address (optional)</label>
+        <input
+          id="spot-address"
+          value={input.address}
+          onChange={(e) => set('address', e.target.value)}
+          maxLength={LIMITS.address}
+        />
+
+        <label htmlFor="spot-hours">Hours (optional)</label>
+        <input
+          id="spot-hours"
+          value={input.hours}
+          onChange={(e) => set('hours', e.target.value)}
+          maxLength={LIMITS.hours}
+          placeholder="Fri-Sun 10-5"
+        />
+
+        {showSaleDate && (
+          <>
+            <label htmlFor="spot-sale-date">Sale date (optional)</label>
+            <input
+              id="spot-sale-date"
+              type="date"
+              value={input.saleDate}
+              onChange={(e) => set('saleDate', e.target.value)}
+            />
+          </>
+        )}
+
+        <label htmlFor="spot-rating">Rating (optional)</label>
+        <select id="spot-rating" value={input.rating} onChange={(e) => set('rating', e.target.value)}>
+          <option value="">No rating</option>
+          {[1, 2, 3, 4, 5].map((n) => (
+            <option key={n} value={String(n)}>
+              {'★'.repeat(n)}
+            </option>
+          ))}
+        </select>
+
+        <label htmlFor="spot-notes">Notes</label>
+        <textarea
+          id="spot-notes"
+          rows={5}
+          value={input.notes}
+          onChange={(e) => set('notes', e.target.value)}
+          maxLength={LIMITS.notes}
+          placeholder="Good booths, finds, prices"
+        />
+
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <button className="primary" type="submit">
+          {existing ? 'Save changes' : 'Save spot'}
+        </button>
+      </form>
+
+      {existing && (
+        <button className="danger" onClick={remove}>
+          Delete spot
+        </button>
+      )}
+    </main>
+  );
+}

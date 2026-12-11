@@ -1,20 +1,24 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { useSpaces } from '../spaces/SpacesContext';
 import { addMember, removeMember, renameSpace, setMembers, validateSpaceName } from '../services/spaceService';
+import { deleteSpaceWithSpots } from '../services/spotService';
+import { CreateSpaceForm } from './CreateSpaceForm';
 
 const SAVE_FAILED = 'Could not save. Check your connection and try again.';
 
 export function SpaceSettingsPage() {
   const { spaceId } = useParams();
-  const { state } = useAuth();
+  const navigate = useNavigate();
+  const { state, signOut } = useAuth();
   const { db, spaces, loading } = useSpaces();
   const space = spaces.find((s) => s.id === spaceId);
 
   const [name, setName] = useState<string | null>(null);
   const [newEmail, setNewEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   if (state.status !== 'signedIn') return null;
   if (loading) return <main className="screen">Loading...</main>;
@@ -57,6 +61,25 @@ export function SpaceSettingsPage() {
     if (!result.ok) return setError(result.error);
     setError(null);
     setMembers(db, space.id, result.value).catch(() => setError(SAVE_FAILED));
+  }
+
+  async function removeSpace() {
+    if (!space) return;
+    // Deleting needs the full list of spots and photos, which only the server has.
+    if (!navigator.onLine) return setError('Deleting a space needs a connection.');
+    const typed = prompt(`This deletes "${space.name}" and all its spots and photos for every member. Type the space name to confirm.`);
+    if (typed === null) return;
+    if (typed.trim() !== space.name) return setError('The name did not match. Nothing was deleted.');
+    setError(null);
+    setDeleting(true);
+    try {
+      await deleteSpaceWithSpots(db, space.id);
+      navigate('/', { replace: true });
+    } catch (err) {
+      console.error('[patina] delete space failed', err);
+      setError('Could not delete the space. Some spots may already be gone. Try again.');
+      setDeleting(false);
+    }
   }
 
   return (
@@ -115,6 +138,22 @@ export function SpaceSettingsPage() {
         <p className="error" role="alert">
           {error}
         </p>
+      )}
+
+      <h2>Another space</h2>
+      <CreateSpaceForm onCreated={() => navigate('/')} />
+
+      <h2>Account</h2>
+      <p className="muted">Signed in as {state.email}</p>
+      <button onClick={() => void signOut()}>Sign out</button>
+
+      {isOwner && (
+        <>
+          <h2>Delete space</h2>
+          <button className="danger" onClick={() => void removeSpace()} disabled={deleting}>
+            {deleting ? 'Deleting...' : 'Delete this space'}
+          </button>
+        </>
       )}
     </main>
   );

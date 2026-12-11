@@ -7,6 +7,7 @@ import {
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
+  Timestamp,
   collection,
   deleteDoc,
   doc,
@@ -153,21 +154,81 @@ describe('changing a space', () => {
   });
 });
 
+/** A spot as the app writes it (see createSpot in src/services/spotService.ts). */
+const newSpot = (createdBy: string, overrides: Record<string, unknown> = {}) => ({
+  name: 'Rusty Barn',
+  type: 'antique-shop',
+  lat: 39.96,
+  lng: -83.0,
+  locationSource: 'search',
+  place: { provider: 'osm', id: 'N123', name: 'Rusty Barn', address: '1 Main St', fetchedAt: Timestamp.now() },
+  address: '1 Main St',
+  notes: '',
+  hours: '',
+  rating: null,
+  saleDate: null,
+  tags: [],
+  photoCount: 0,
+  coverThumb: null,
+  createdBy,
+  createdAt: serverTimestamp(),
+  updatedAt: serverTimestamp(),
+  ...overrides,
+});
+
 describe('spots', () => {
   beforeEach(seedSpace);
 
   it('lets any member read and create spots', async () => {
     await assertSucceeds(getDoc(doc(as(SAM), 'spaces/s1/spots/p1')));
-    await assertSucceeds(setDoc(doc(as(SAM), 'spaces/s1/spots/p2'), { name: 'Mall', createdBy: SAM.uid }));
+    await assertSucceeds(setDoc(doc(as(SAM), 'spaces/s1/spots/p2'), newSpot(SAM.uid)));
+  });
+
+  it('accepts a minimal pin-drop spot with no place', async () => {
+    await assertSucceeds(
+      setDoc(doc(as(SAM), 'spaces/s1/spots/p2'), newSpot(SAM.uid, { place: null, locationSource: 'gps', address: '' })),
+    );
   });
 
   it('blocks non-members', async () => {
     await assertFails(getDoc(doc(as(EVE), 'spaces/s1/spots/p1')));
-    await assertFails(setDoc(doc(as(EVE), 'spaces/s1/spots/p2'), { name: 'x', createdBy: EVE.uid }));
+    await assertFails(setDoc(doc(as(EVE), 'spaces/s1/spots/p2'), newSpot(EVE.uid)));
   });
 
   it('rejects a spot attributed to someone else', async () => {
-    await assertFails(setDoc(doc(as(SAM), 'spaces/s1/spots/p2'), { name: 'x', createdBy: KEVIN.uid }));
+    await assertFails(setDoc(doc(as(SAM), 'spaces/s1/spots/p2'), newSpot(KEVIN.uid)));
+  });
+
+  it.each([
+    ['an empty name', { name: '' }],
+    ['an unknown type', { type: 'casino' }],
+    ['an out-of-range latitude', { lat: 91 }],
+    ['a string longitude', { lng: '-83' }],
+    ['an unknown location source', { locationSource: 'guess' }],
+    ['a rating of 6', { rating: 6 }],
+    ['a fractional rating', { rating: 2.5 }],
+    ['over-long notes', { notes: 'x'.repeat(5001) }],
+    ['an unknown field', { secret: true }],
+    ['too many tags', { tags: Array.from({ length: 31 }, (_, i) => `t${i}`) }],
+    ['a place from an unknown provider', { place: { provider: 'bing', id: 'x', fetchedAt: Timestamp.now() } }],
+    ['a place without an id', { place: { provider: 'osm', fetchedAt: Timestamp.now() } }],
+    ['a client-set createdAt', { createdAt: Timestamp.now() }],
+  ])('rejects %s', async (_label, overrides) => {
+    await assertFails(setDoc(doc(as(SAM), 'spaces/s1/spots/p2'), newSpot(SAM.uid, overrides)));
+  });
+
+  it('lets any member edit a spot but not change who created it', async () => {
+    await assertSucceeds(setDoc(doc(as(KEVIN), 'spaces/s1/spots/p2'), newSpot(KEVIN.uid)));
+    await assertSucceeds(
+      updateDoc(doc(as(SAM), 'spaces/s1/spots/p2'), { notes: 'Great booths', rating: 4, updatedAt: serverTimestamp() }),
+    );
+    await assertFails(
+      updateDoc(doc(as(SAM), 'spaces/s1/spots/p2'), { createdBy: SAM.uid, updatedAt: serverTimestamp() }),
+    );
+  });
+
+  it('lets a member delete a spot', async () => {
+    await assertSucceeds(deleteDoc(doc(as(SAM), 'spaces/s1/spots/p1')));
   });
 
   it('cuts off a removed member', async () => {

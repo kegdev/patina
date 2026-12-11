@@ -64,7 +64,7 @@ A small `MapProvider` interface (render map, render markers, handle tap, fit bou
 
 ## Search
 
-Place and address search uses Google Places API (New) autocomplete and the Geocoding API, with the browser key `VITE_GOOGLE_MAPS_API_KEY`. It sits behind a small `Geocoder` interface. Search needs a connection. GPS and pin drop work offline.
+Place and address search uses Photon (OpenStreetMap data) through the `PlaceSearch` interface in `src/search/`. It runs only when the user presses Search, as the public server asks. The search is biased toward the current pin. Search needs a connection. GPS, map taps and typed coordinates work offline. Switching to Google later means adding a provider in `src/search/` and a map in `src/map/` (see [decisions.md](decisions.md) #7).
 
 ## Map handoff
 

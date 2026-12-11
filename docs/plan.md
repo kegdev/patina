@@ -12,7 +12,7 @@
 
 - Route planning or multi-stop trips. Navigation is handed to the user's maps app.
 - Public sharing or social features.
-- Google Maps as the map display. Google is used for search only (see [decisions.md](decisions.md), #7).
+- Google Maps or Google Places. v1 tries OpenStreetMap search first (see [decisions.md](decisions.md), #7).
 - Firebase Storage. It needs the paid Blaze plan, so photos go in Firestore (see [decisions.md](decisions.md)).
 
 ## Core features (v1)
@@ -33,7 +33,7 @@
 |---|---|
 | 0. Scaffold | Vite, React and TypeScript app with PWA config, env handling, and a manual-only GitHub Pages workflow. Nothing goes live until v1 is done |
 | 1. Auth and spaces | Google sign-in, create a space, add members by email, Firestore rules |
-| 2. Map and spots | Leaflet map, add, edit and delete spots, geolocation, Google place and address search, open-in-maps buttons |
+| 2. Map and spots | Leaflet map, add, edit and delete spots, geolocation, place and address search (Photon), open-in-maps buttons, delete space |
 | 3. Tags and search | Tag input, filters, list view, text search |
 | 4. Photos | Capture, compress, store, view and delete photos on a spot |
 | 5. Offline polish | Verify offline reads and writes, tile caching, install prompt, update prompt, sync status indicator |

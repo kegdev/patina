@@ -25,13 +25,15 @@ A user finds their spaces with `where('memberEmails', 'array-contains', email)`.
 
 | Field | Type | Notes |
 |---|---|---|
-| `name` | string | Required |
-| `type` | string | `antique-mall`, `estate-sale`, `thrift`, `flea-market`, `yard-sale`, `other` |
-| `lat`, `lng` | number | Required |
-| `address` | string | Optional, free text |
-| `notes` | string | Free text |
-| `tags` | string[] | Lowercase, trimmed, deduplicated |
-| `rating` | number | Optional, 1 to 5 |
+| `name` | string | Required, 1 to 120 characters. Always the user's own label. It may be prefilled from an OSM search result |
+| `type` | string | `antique-shop`, `antique-mall`, `estate-sale`, `thrift`, `flea-market`, `yard-sale`, `other` |
+| `lat`, `lng` | number | Required. The pin position |
+| `locationSource` | string | `gps`, `tap` (map tap or pin drag), `search`, or `manual` (typed coordinates). Says whether the coordinates came from a provider |
+| `place` | map or null | The search result the spot came from: `{ provider, id, name?, address?, fetchedAt }`. See [Provider data](#provider-data) |
+| `address` | string | The user's own address text, separate from `place.address`. Up to 300 characters |
+| `notes` | string | Free text, up to 5,000 characters |
+| `tags` | string[] | Lowercase, trimmed, deduplicated. At most 30. Edited in phase 3 |
+| `rating` | number or null | Integer 1 to 5 |
 | `hours` | string | Optional, free text (sales are often one-off, so no structure) |
 | `saleDate` | timestamp | Optional, for dated sales such as estate and yard sales |
 | `photoCount` | number | Maintained when photos are added or removed |
@@ -40,6 +42,13 @@ A user finds their spaces with `where('memberEmails', 'array-contains', email)`.
 | `createdAt`, `updatedAt` | timestamp | |
 
 Indexes: tag filtering uses `array-contains` on `tags`, which needs no composite index. Distance sorting happens on the client.
+
+### Provider data
+
+`place` keeps spot data portable between search providers, so switching providers needs no migration.
+
+- **OSM (Photon), current:** `provider: 'osm'`, `id` is the OSM type and number (for example `N123456`), with `name` and `address` stored. OSM data may be stored under the ODbL with attribution.
+- **Google, if Patina switches later:** store only `provider: 'google'`, `id` (the place ID, which Google allows storing indefinitely) and `fetchedAt`. Fetch Google's name and address live. Coordinates from Google may be cached for 30 days, so refresh `lat` and `lng` from the place ID when `locationSource` is `search` and `fetchedAt` is older than that. Coordinates from GPS, a map tap or typed input are the user's own and need no refresh. See [decisions.md](decisions.md) #7.
 
 ## `spaces/{spaceId}/spots/{spotId}/photos/{photoId}`
 
