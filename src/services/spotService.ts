@@ -36,7 +36,7 @@ export type LocationSource = 'gps' | 'tap' | 'search' | 'manual';
 
 /**
  * The search result a spot is linked to. For Google, the place holds only provider, id
- * (the place ID) and fetchedAt. Google's name, address and hours are copied into the
+ * (the place ID) and fetchedAt. Google's name and address are copied into the
  * spot's own fields when it is created (docs/decisions.md #20). place.name and
  * place.address exist only on spots saved from OSM search during the phase 2 trial.
  */
@@ -48,7 +48,7 @@ export interface PlaceRef {
   fetchedAt: Timestamp;
 }
 
-export const LIMITS = { name: 120, address: 300, notes: 5000, hours: 300 } as const;
+export const LIMITS = { name: 120, address: 300, notes: 5000 } as const;
 
 /** Fields the spot form edits. */
 export interface SpotFields {
@@ -60,7 +60,6 @@ export interface SpotFields {
   place: PlaceRef | null;
   address: string;
   notes: string;
-  hours: string;
   rating: number | null;
   saleDate: Timestamp | null;
 }
@@ -84,7 +83,6 @@ export interface SpotFormInput {
   place: PlaceRef | null;
   address: string;
   notes: string;
-  hours: string;
   rating: string;
   /** yyyy-mm-dd from <input type="date">, or empty. */
   saleDate: string;
@@ -99,10 +97,8 @@ export function validateSpot(input: SpotFormInput): Result<SpotFields> {
 
   const address = input.address.trim();
   const notes = input.notes.trim();
-  const hours = input.hours.trim();
   if (address.length > LIMITS.address) return { ok: false, error: 'The address is too long.' };
   if (notes.length > LIMITS.notes) return { ok: false, error: `Keep notes to ${LIMITS.notes} characters.` };
-  if (hours.length > LIMITS.hours) return { ok: false, error: 'The hours text is too long.' };
 
   let rating: number | null = null;
   if (input.rating) {
@@ -129,7 +125,6 @@ export function validateSpot(input: SpotFormInput): Result<SpotFields> {
       place: input.place ? cleanPlace(input.place) : null,
       address,
       notes,
-      hours,
       rating,
       saleDate,
     },
@@ -175,7 +170,6 @@ export function watchSpots(
             place: x.place ?? null,
             address: x.address ?? '',
             notes: x.notes ?? '',
-            hours: x.hours ?? '',
             rating: x.rating ?? null,
             saleDate: x.saleDate ?? null,
             tags: x.tags ?? [],

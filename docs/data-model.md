@@ -34,7 +34,7 @@ A user finds their spaces with `where('memberEmails', 'array-contains', email)`.
 | `notes` | string | Free text, up to 5,000 characters |
 | `tags` | string[] | Lowercase, trimmed, deduplicated. At most 30. Edited in phase 3 |
 | `rating` | number or null | Integer 1 to 5 |
-| `hours` | string | Optional, free text (sales are often one-off, so no structure) |
+| `hours` | string | Legacy. Removed from the app. Older spots may still have it, and the rules still accept it |
 | `saleDate` | timestamp | Optional, for dated sales such as estate and yard sales |
 | `photoCount` | number | Maintained when photos are added or removed |
 | `coverThumb` | string | Optional tiny data URL (about 5 to 10 KB) for list and map cards, so lists do not load full photos |
@@ -48,7 +48,7 @@ Indexes: tag filtering uses `array-contains` on `tags`, which needs no composite
 `place` keeps spot data portable between search providers, so switching providers needs no migration.
 
 - **OSM (Photon), phase 2 trial only:** `provider: 'osm'`, `id` is the OSM type and number (for example `N123456`), with `name` and `address` stored. OSM data may be stored under the ODbL with attribution. Spots saved during the trial keep working.
-- **Google, current:** `place` holds only `provider: 'google'`, `id` (the place ID, which Google allows storing indefinitely) and `fetchedAt`. Google's name, address and hours are copied into the spot's own `name`, `address` and `hours` fields when the place is chosen (see [decisions.md](decisions.md) #20). Coordinates from Google may be cached for 30 days, so refresh `lat` and `lng` from the place ID when `locationSource` is `search` and `fetchedAt` is older than that. Coordinates from GPS, a map tap or typed input are the user's own and need no refresh. See [decisions.md](decisions.md) #7.
+- **Google, current:** `place` holds only `provider: 'google'`, `id` (the place ID, which Google allows storing indefinitely) and `fetchedAt`. Google's name and address are copied into the spot's own `name` and `address` fields when the place is chosen (see [decisions.md](decisions.md) #20). Coordinates from Google may be cached for 30 days, so refresh `lat` and `lng` from the place ID when `locationSource` is `search` and `fetchedAt` is older than that. Coordinates from GPS, a map tap or typed input are the user's own and need no refresh. See [decisions.md](decisions.md) #7.
 
 ## `spaces/{spaceId}/spots/{spotId}/photos/{photoId}`
 

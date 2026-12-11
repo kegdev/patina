@@ -158,6 +158,11 @@ function SpaceMap({ space }: { space: Space }) {
             <>
               <h2>{tapPlace?.name ?? 'Loading place...'}</h2>
               {tapPlace?.address && <p className="muted">{tapPlace.address}</p>}
+              <OpenInMaps
+                position={tapPlace?.position ?? tapPoint}
+                name={tapPlace?.name ?? ''}
+                googlePlaceId={tapPoint.placeId}
+              />
               <p className="attribution">Google Maps</p>
             </>
           ) : (

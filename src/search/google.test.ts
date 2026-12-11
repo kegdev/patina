@@ -41,29 +41,17 @@ describe('parseDetails', () => {
       displayName: { text: 'The Olde Marketplace', languageCode: 'en' },
       formattedAddress: '42490 US-280, Sylacauga, AL 35150, USA',
       location: { latitude: 33.1597606, longitude: -86.2739838 },
-      regularOpeningHours: {
-        weekdayDescriptions: [
-          'Monday: 10:00AM – 5:00PM',
-          'Tuesday: 10:00AM – 5:00PM',
-          'Wednesday: 10:00AM – 5:00PM',
-          'Thursday: 10:00AM – 5:00PM',
-          'Friday: 10:00AM – 5:00PM',
-          'Saturday: 10:00AM – 5:00PM',
-          'Sunday: Closed',
-        ],
-      },
       businessStatus: 'OPERATIONAL',
     });
     expect(d).toEqual({
       name: 'The Olde Marketplace',
       address: '42490 US-280, Sylacauga, AL 35150, USA',
       position: { lat: 33.1597606, lng: -86.2739838 },
-      hours: 'Mon–Sat 10:00AM – 5:00PM; Sun Closed',
       status: 'OPERATIONAL',
     });
   });
 
-  it('omits hours and status when Google has none', () => {
+  it('omits the status when Google has none', () => {
     const d = parseDetails({ displayName: { text: 'X' }, location: { latitude: 1, longitude: 2 } });
     expect(d).toEqual({ name: 'X', address: '', position: { lat: 1, lng: 2 } });
   });

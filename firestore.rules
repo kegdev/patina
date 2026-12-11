@@ -67,7 +67,7 @@ service cloud.firestore {
         && (!('place' in d) || validPlace(d.place))
         && optString(d, 'address', 300)
         && optString(d, 'notes', 5000)
-        && optString(d, 'hours', 300)
+        && optString(d, 'hours', 300) // legacy: no longer written by the app, kept so older spots stay valid
         && d.tags is list && d.tags.size() <= 30
         && (!('rating' in d) || d.rating == null || (d.rating is int && d.rating >= 1 && d.rating <= 5))
         && (!('saleDate' in d) || d.saleDate == null || d.saleDate is timestamp)

@@ -42,7 +42,6 @@ const base: SpotFormInput = {
   place: null,
   address: '',
   notes: '',
-  hours: '',
   rating: '',
   saleDate: '',
 };

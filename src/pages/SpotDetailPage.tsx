@@ -52,12 +52,6 @@ export function SpotDetailPage() {
             <dd>{spot.address}</dd>
           </>
         )}
-        {spot.hours && (
-          <>
-            <dt>Hours</dt>
-            <dd>{spot.hours}</dd>
-          </>
-        )}
         {spot.saleDate && (
           <>
             <dt>Sale date</dt>

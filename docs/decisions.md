@@ -21,4 +21,5 @@
 | 17 | Firestore rules and indexes deployed with the Firebase CLI, tested with the emulator | Rules change often in early phases. Tests catch access mistakes before deploy |
 | 18 | Firebase JS SDK 12 | Firebase 13 requires Node 24.12 or newer |
 | 19 | Spot type `antique-shop` added, and it is the default | Many antique stores are small single shops, not malls |
-| 20 | Choosing a Google place fills in the spot's name, address and hours from Google. Fields the user already typed are kept, and everything stays editable | Owner decision, for fast entry. This goes against a strict reading of Google's terms, which say not to "copy and save business names, addresses". The owner accepted that risk for a personal app. The place ID is still stored, and Google-sourced coordinates are still refreshed within 30 days |
+| 20 | Choosing a Google place fills in the spot's name and address from Google. Fields the user already typed are kept, and everything stays editable | Owner decision, for fast entry. This goes against a strict reading of Google's terms, which say not to "copy and save business names, addresses". The owner accepted that risk for a personal app. The place ID is still stored, and Google-sourced coordinates are still refreshed within 30 days |
+| 21 | No hours field | Owner decision. Hours change often, and the Google Maps link shows current hours |

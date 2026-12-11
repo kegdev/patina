@@ -68,7 +68,6 @@ function initialInput(existing: Spot | undefined, tapped: LatLng | null, tappedP
       place: existing.place,
       address: existing.address,
       notes: existing.notes,
-      hours: existing.hours,
       rating: existing.rating ? String(existing.rating) : '',
       saleDate: saleDateInputValue(existing.saleDate),
     };
@@ -82,7 +81,6 @@ function initialInput(existing: Spot | undefined, tapped: LatLng | null, tappedP
     place: tappedPlaceId ? { provider: 'google', id: tappedPlaceId, fetchedAt: Timestamp.now() } : null,
     address: '',
     notes: '',
-    hours: '',
     rating: '',
     saleDate: '',
   };
@@ -148,7 +146,7 @@ function SpotForm({ spaceId, existing, tapped, tappedPlaceId }: FormProps) {
     }
   }, []);
 
-  // Links a Google place and fills in the name, address, hours and a guessed type.
+  // Links a Google place and fills in the name, address and a guessed type.
   // Fields the user already typed are kept. (Storing Google's name and address is an
   // owner decision; see docs/decisions.md #20.)
   async function linkPlace(id: string, provider: 'osm' | 'google' = 'google') {
@@ -163,7 +161,6 @@ function SpotForm({ spaceId, existing, tapped, tappedPlaceId }: FormProps) {
         place: { provider, id, fetchedAt: Timestamp.now() },
         name: prev.name.trim() ? prev.name : d.name.slice(0, LIMITS.name),
         address: prev.address.trim() ? prev.address : d.address.slice(0, LIMITS.address),
-        hours: prev.hours.trim() ? prev.hours : (d.hours ?? ''),
         type: !typeTouchedRef.current ? (guessSpotType(d.name) ?? prev.type) : prev.type,
       }));
       setPicked({ ...d, id });
@@ -329,15 +326,6 @@ function SpotForm({ spaceId, existing, tapped, tappedPlaceId }: FormProps) {
           value={input.address}
           onChange={(e) => set('address', e.target.value)}
           maxLength={LIMITS.address}
-        />
-
-        <label htmlFor="spot-hours">Hours (optional)</label>
-        <input
-          id="spot-hours"
-          value={input.hours}
-          onChange={(e) => set('hours', e.target.value)}
-          maxLength={LIMITS.hours}
-          placeholder="Fri-Sun 10-5"
         />
 
         {showSaleDate && (

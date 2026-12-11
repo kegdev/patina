@@ -1,7 +1,6 @@
 import { configResult } from '../config/env';
 import type { LatLng } from '../map/types';
 import { guessSpotType } from './guessType';
-import { formatHours } from './formatHours';
 import type { PlaceDetails, PlaceSearch, PlaceSuggestion } from './types';
 
 // Google Places API (New) over REST. It accepts the referrer-restricted browser key and
@@ -70,11 +69,10 @@ interface PlaceResponse {
   location?: { latitude?: number; longitude?: number };
   formattedAddress?: string;
   displayName?: { text?: string };
-  regularOpeningHours?: { weekdayDescriptions?: string[] };
   businessStatus?: string;
 }
 
-const CHOOSE_FIELDS = 'displayName,formattedAddress,location,regularOpeningHours.weekdayDescriptions,businessStatus';
+const CHOOSE_FIELDS = 'displayName,formattedAddress,location,businessStatus';
 
 export function parseDetails(json: unknown): PlaceDetails {
   const p = json as PlaceResponse;
@@ -83,8 +81,6 @@ export function parseDetails(json: unknown): PlaceDetails {
     address: p?.formattedAddress ?? '',
     position: parseLocation(p),
   };
-  const hours = formatHours(p?.regularOpeningHours?.weekdayDescriptions);
-  if (hours) details.hours = hours;
   if (p?.businessStatus) details.status = p.businessStatus;
   return details;
 }
@@ -111,8 +107,8 @@ export const googleSearch: PlaceSearch = {
     return parseAutocomplete(await request(`${BASE}/places:autocomplete`, null, body));
   },
 
-  // Opening hours put this call in the Enterprise SKU (1,000 free a month). It runs once per
-  // spot added, so personal use stays well inside that.
+  // displayName and businessStatus put this call in the Pro SKU (5,000 free a month). It
+  // runs once per spot added.
   async choose(id: string): Promise<PlaceDetails> {
     const token = sessionToken ?? undefined;
     sessionToken = null;

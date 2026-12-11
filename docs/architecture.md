@@ -68,7 +68,7 @@ A small `MapView` component in `src/map/` (markers, a draggable draft pin, the u
 
 Place and address search calls Places API (New) over REST through the `PlaceSearch` interface in `src/search/`. It runs when the user presses Search and is biased toward the current pin. Each search uses a session token, and choosing a result ends the session with a location-only Place Details call (Essentials), so the autocomplete requests are free. Live names and addresses for display use a separate Place Details call (Pro) and are cached in memory only. Search needs a connection. GPS, map taps and typed coordinates work offline.
 
-**Filling in a spot:** Choosing a search result, or tapping a business on the map, makes one Place Details call. It includes opening hours, which puts it in the Enterprise SKU (1,000 free a month). That call fills in the name, address and hours (see [decisions.md](decisions.md) #20). The place ID is stored, and Google-sourced coordinates are refreshed within 30 days when the map screen loads online (see [data-model.md](data-model.md#provider-data)).
+**Filling in a spot:** Choosing a search result, or tapping a business on the map, makes one Place Details call. It asks for the name, address, location and business status, which puts it in the Pro SKU (5,000 free a month). That call fills in the name and address (see [decisions.md](decisions.md) #20). The place ID is stored, and Google-sourced coordinates are refreshed within 30 days when the map screen loads online (see [data-model.md](data-model.md#provider-data)).
 
 ## Map handoff
 
