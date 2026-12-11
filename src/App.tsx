@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { configResult, type AppConfig } from './config/env';
 import { NotConfigured } from './components/NotConfigured';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { getFirebase } from './services/firebase';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { SpacesProvider } from './spaces/SpacesContext';
@@ -21,11 +22,13 @@ export function App() {
 function ConfiguredApp({ config }: { config: AppConfig }) {
   const { auth, db } = getFirebase(config.firebase);
   return (
-    <AuthProvider auth={auth}>
-      <BrowserRouter basename={import.meta.env.BASE_URL}>
-        <Gate db={db} />
-      </BrowserRouter>
-    </AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider auth={auth}>
+        <BrowserRouter basename={import.meta.env.BASE_URL}>
+          <Gate db={db} />
+        </BrowserRouter>
+      </AuthProvider>
+    </ErrorBoundary>
   );
 }
 
