@@ -8,6 +8,9 @@ rules_version = '2';
 // - Any allowlisted user with a verified email in memberEmails can read and write the
 //   space's spots and photos.
 // - Only the owner can rename the space, change members or delete it.
+// - The owner can turn on link sharing. Then anyone, signed in or not, can read the space's
+//   spots and photos, and its name through publicSpaces. Nobody outside the members can
+//   write, and the space document itself (with the member emails) stays private.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -30,10 +33,16 @@ service cloud.firestore {
       return signedIn() && email() in spaceDoc(spaceId).data.memberEmails;
     }
 
+    // Link sharing is on. Spaces created before sharing existed have no 'shared' field.
+    function isShared(spaceId) {
+      return spaceDoc(spaceId).data.get('shared', false) == true;
+    }
+
     function validSpace(d) {
-      return d.keys().hasOnly(['name', 'ownerUid', 'memberEmails', 'createdAt', 'updatedAt'])
+      return d.keys().hasOnly(['name', 'ownerUid', 'memberEmails', 'shared', 'createdAt', 'updatedAt'])
         && d.keys().hasAll(['name', 'ownerUid', 'memberEmails', 'createdAt', 'updatedAt'])
         && d.name is string && d.name.size() > 0 && d.name.size() <= 80
+        && (!('shared' in d) || d.shared is bool)
         && d.ownerUid is string
         && d.memberEmails is list
         && d.memberEmails.size() >= 1 && d.memberEmails.size() <= 20
@@ -101,7 +110,7 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
 
       match /spots/{spotId} {
-        allow read: if isMember(spaceId);
+        allow read: if isMember(spaceId) || isShared(spaceId);
         allow create: if isMember(spaceId)
           && validSpot(request.resource.data)
           && request.resource.data.createdBy == request.auth.uid
@@ -130,7 +139,7 @@ service cloud.firestore {
               && d.height is int && d.height > 0 && d.height <= 4096;
           }
 
-          allow read: if isMember(spaceId);
+          allow read: if isMember(spaceId) || isShared(spaceId);
 
           allow create: if isMember(spaceId)
             && validPhoto(request.resource.data)
@@ -150,6 +159,27 @@ service cloud.firestore {
               || getAfter(spotPath()).data.photoCount == get(spotPath()).data.photoCount - 1);
         }
       }
+    }
+
+    // What a shared link shows about its space: the name only. The owner writes it in the
+    // same batch that turns sharing on, renames the space, or turns sharing off (delete).
+    // get is allowed by ID; list is not, so shared spaces can't be enumerated.
+    match /publicSpaces/{spaceId} {
+      function spacePath() {
+        return /databases/$(database)/documents/spaces/$(spaceId);
+      }
+
+      allow get: if exists(spacePath()) && get(spacePath()).data.get('shared', false) == true;
+
+      allow create, update: if signedIn()
+        && get(spacePath()).data.ownerUid == request.auth.uid
+        && getAfter(spacePath()).data.get('shared', false) == true
+        && request.resource.data.keys().hasOnly(['name', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['name', 'updatedAt'])
+        && request.resource.data.name == getAfter(spacePath()).data.name
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if signedIn() && get(spacePath()).data.ownerUid == request.auth.uid;
     }
   }
 }

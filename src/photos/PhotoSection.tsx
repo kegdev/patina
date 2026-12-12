@@ -9,10 +9,12 @@ interface Props {
   db: Firestore;
   spaceId: string;
   spotId: string;
-  uid: string;
+  /** The signed-in member. Without it the section is read-only: no adding, captions or deleting. */
+  uid?: string;
 }
 
 export function PhotoSection({ db, spaceId, spotId, uid }: Props) {
+  const canEdit = Boolean(uid);
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [loading, setLoading] = useState(true);
   const [progress, setProgress] = useState<string | null>(null);
@@ -43,7 +45,7 @@ export function PhotoSection({ db, spaceId, spotId, uid }: Props) {
   async function onFiles(e: ChangeEvent<HTMLInputElement>) {
     const files = [...(e.target.files ?? [])];
     e.target.value = ''; // allow picking the same file again
-    if (files.length === 0) return;
+    if (files.length === 0 || !uid) return;
     setError(null);
     const accepted = files.slice(0, room);
     const skipped = files.length - accepted.length;
@@ -79,13 +81,15 @@ export function PhotoSection({ db, spaceId, spotId, uid }: Props) {
     <section className="stack" aria-label="Photos">
       <div className="bar">
         <h2>Photos{photos.length > 0 ? ` (${photos.length})` : ''}</h2>
-        {room > 0 && (
+        {canEdit && room > 0 && (
           <button type="button" onClick={() => fileInput.current?.click()} disabled={progress !== null}>
             {progress ? 'Adding...' : '+ Add photos'}
           </button>
         )}
       </div>
-      <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={(e) => void onFiles(e)} aria-label="Choose photos" />
+      {canEdit && (
+        <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={(e) => void onFiles(e)} aria-label="Choose photos" />
+      )}
       {progress && <p className="muted">{progress}</p>}
       {error && (
         <p className="error" role="alert">
@@ -107,15 +111,15 @@ export function PhotoSection({ db, spaceId, spotId, uid }: Props) {
           ))}
         </ul>
       )}
-      {room <= 0 && <p className="muted">This spot has the maximum of {MAX_PHOTOS} photos.</p>}
+      {canEdit && room <= 0 && <p className="muted">This spot has the maximum of {MAX_PHOTOS} photos.</p>}
       {viewing !== null && photos[viewing] && (
         <PhotoViewer
           photos={photos}
           index={viewing}
           onIndex={setViewing}
           onClose={() => setViewing(null)}
-          onDelete={remove}
-          onCaption={saveCaption}
+          onDelete={canEdit ? remove : undefined}
+          onCaption={canEdit ? saveCaption : undefined}
         />
       )}
     </section>

@@ -18,6 +18,7 @@ const ListPage = lazyPage(() => import('./pages/ListPage').then((m) => ({ defaul
 const SpaceSettingsPage = lazyPage(() => import('./pages/SpaceSettingsPage').then((m) => ({ default: m.SpaceSettingsPage })));
 const SpotEditorPage = lazyPage(() => import('./pages/SpotEditorPage').then((m) => ({ default: m.SpotEditorPage })));
 const SpotDetailPage = lazyPage(() => import('./pages/SpotDetailPage').then((m) => ({ default: m.SpotDetailPage })));
+const SharedSpace = lazyPage(() => import('./shared/SharedSpace').then((m) => ({ default: m.SharedSpace })));
 import type { Firestore } from 'firebase/firestore';
 
 export function App() {
@@ -33,7 +34,13 @@ function ConfiguredApp({ config }: { config: AppConfig }) {
     <ErrorBoundary>
       <AuthProvider auth={auth}>
         <BrowserRouter basename={import.meta.env.BASE_URL}>
-          <Gate db={db} />
+          <Suspense fallback={<main className="screen center">Loading...</main>}>
+            <Routes>
+              {/* Shared links open without sign-in, read-only. */}
+              <Route path="/shared/:spaceId/*" element={<SharedSpace db={db} />} />
+              <Route path="*" element={<Gate db={db} />} />
+            </Routes>
+          </Suspense>
         </BrowserRouter>
         <SyncToasts />
         <UpdateNotice />

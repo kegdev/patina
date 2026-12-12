@@ -280,5 +280,8 @@ export async function deleteSpaceWithSpots(db: Firestore, spaceId: string): Prom
     batch.push(...group);
   }
   if (batch.length) await deleteRefs(db, batch);
+  // The public record (if shared) goes before the space: its delete rule checks the owner
+  // on the space document.
+  await deleteRefs(db, [doc(db, 'publicSpaces', spaceId)]);
   await deleteRefs(db, [doc(db, 'spaces', spaceId)]);
 }

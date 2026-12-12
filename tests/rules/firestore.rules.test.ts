@@ -414,3 +414,101 @@ describe('photos', () => {
     await assertSucceeds(batch.commit());
   });
 });
+
+describe('link sharing', () => {
+  const anon = () => env.unauthenticatedContext().firestore() as unknown as Firestore;
+
+  /** Seeds the space with one spot and one photo, shared or not, bypassing rules. */
+  async function seedShared(shared: boolean | undefined) {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore() as unknown as Firestore;
+      const space: Record<string, unknown> = {
+        name: 'Our finds',
+        ownerUid: OWNER.uid,
+        memberEmails: [OWNER.email, MEMBER.email],
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+      if (shared !== undefined) space.shared = shared;
+      await setDoc(doc(db, 'spaces/s1'), space);
+      await setDoc(doc(db, 'spaces/s1/spots/p1'), { ...newSpot(OWNER.uid), createdAt: Timestamp.now(), updatedAt: Timestamp.now() });
+      await setDoc(doc(db, 'spaces/s1/spots/p1/photos/ph1'), {
+        dataUrl: 'data:image/jpeg;base64,AAAA', width: 10, height: 10, createdBy: OWNER.uid, createdAt: Timestamp.now(),
+      });
+      if (shared) await setDoc(doc(db, 'publicSpaces/s1'), { name: 'Our finds', updatedAt: Timestamp.now() });
+    });
+  }
+
+  function share(db: Firestore, on: boolean, name = 'Our finds') {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'spaces/s1'), { shared: on, updatedAt: serverTimestamp() });
+    if (on) batch.set(doc(db, 'publicSpaces/s1'), { name, updatedAt: serverTimestamp() });
+    else batch.delete(doc(db, 'publicSpaces/s1'));
+    return batch.commit();
+  }
+
+  it('lets anyone, even signed out, read spots, photos and the public name of a shared space', async () => {
+    await seedShared(true);
+    await assertSucceeds(getDocs(collection(anon(), 'spaces/s1/spots')));
+    await assertSucceeds(getDoc(doc(anon(), 'spaces/s1/spots/p1/photos/ph1')));
+    await assertSucceeds(getDoc(doc(anon(), 'publicSpaces/s1')));
+    await assertSucceeds(getDocs(collection(as(OUTSIDER), 'spaces/s1/spots')));
+  });
+
+  it('keeps an unshared space private, including spaces made before sharing existed', async () => {
+    for (const shared of [false, undefined]) {
+      await env.clearFirestore();
+      await seedShared(shared);
+      await assertFails(getDocs(collection(anon(), 'spaces/s1/spots')));
+      await assertFails(getDoc(doc(anon(), 'spaces/s1/spots/p1/photos/ph1')));
+      await assertFails(getDoc(doc(anon(), 'publicSpaces/s1')));
+    }
+  });
+
+  it('never shows non-members the space document with its member emails', async () => {
+    await seedShared(true);
+    await assertFails(getDoc(doc(anon(), 'spaces/s1')));
+    await assertFails(getDoc(doc(as(OUTSIDER), 'spaces/s1')));
+  });
+
+  it('never lets viewers write anything', async () => {
+    await seedShared(true);
+    for (const db of [anon(), as(OUTSIDER)]) {
+      await assertFails(setDoc(doc(db, 'spaces/s1/spots/p2'), newSpot(OUTSIDER.uid)));
+      await assertFails(updateDoc(doc(db, 'spaces/s1/spots/p1'), { notes: 'x', updatedAt: serverTimestamp() }));
+      await assertFails(deleteDoc(doc(db, 'spaces/s1/spots/p1')));
+      await assertFails(updateDoc(doc(db, 'spaces/s1/spots/p1/photos/ph1'), { caption: 'x' }));
+      await assertFails(deleteDoc(doc(db, 'spaces/s1/spots/p1/photos/ph1')));
+      await assertFails(setDoc(doc(db, 'publicSpaces/s1'), { name: 'Hijacked', updatedAt: serverTimestamp() }));
+      await assertFails(deleteDoc(doc(db, 'publicSpaces/s1')));
+    }
+  });
+
+  it('does not let anyone list shared spaces', async () => {
+    await seedShared(true);
+    await assertFails(getDocs(collection(anon(), 'publicSpaces')));
+    await assertFails(getDocs(collection(as(MEMBER), 'publicSpaces')));
+  });
+
+  it('lets only the owner turn sharing on and off', async () => {
+    await seedShared(false);
+    await assertFails(share(as(MEMBER), true));
+    await assertSucceeds(share(as(OWNER), true));
+    await assertSucceeds(getDocs(collection(anon(), 'spaces/s1/spots')));
+    await assertFails(share(as(MEMBER), false));
+    await assertSucceeds(share(as(OWNER), false));
+    await assertFails(getDocs(collection(anon(), 'spaces/s1/spots')));
+    await assertFails(getDoc(doc(anon(), 'publicSpaces/s1')));
+  });
+
+  it('requires the public name to match the space name, and sharing to be on', async () => {
+    await seedShared(false);
+    await assertFails(share(as(OWNER), true, 'A different name'));
+    await assertFails(setDoc(doc(as(OWNER), 'publicSpaces/s1'), { name: 'Our finds', updatedAt: serverTimestamp() }));
+  });
+
+  it('rejects a non-boolean shared value', async () => {
+    await seedShared(false);
+    await assertFails(updateDoc(doc(as(OWNER), 'spaces/s1'), { shared: 'yes', updatedAt: serverTimestamp() }));
+  });
+});

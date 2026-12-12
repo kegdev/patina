@@ -6,8 +6,9 @@ interface Props {
   index: number;
   onIndex: (index: number) => void;
   onClose: () => void;
-  onDelete: (photo: Photo) => void;
-  onCaption: (photo: Photo, caption: string) => void;
+  /** Omit both for a read-only viewer. */
+  onDelete?: (photo: Photo) => void;
+  onCaption?: (photo: Photo, caption: string) => void;
 }
 
 /** Full-screen photo viewer with previous/next, swipe, caption editing and delete. */
@@ -50,7 +51,7 @@ export function PhotoViewer({ photos, index, onIndex, onClose, onDelete, onCapti
 
   function save(e: FormEvent) {
     e.preventDefault();
-    onCaption(photo, caption);
+    onCaption?.(photo, caption);
     setEditing(false);
   }
 
@@ -107,15 +108,23 @@ export function PhotoViewer({ photos, index, onIndex, onClose, onDelete, onCapti
           </form>
         ) : (
           <div className="bar">
-            <p className="caption">{photo.caption || <span className="muted">No caption</span>}</p>
-            <div className="row">
-              <button type="button" onClick={() => setEditing(true)}>
-                {photo.caption ? 'Edit caption' : 'Add caption'}
-              </button>
-              <button type="button" className="danger" onClick={() => onDelete(photo)}>
-                Delete
-              </button>
-            </div>
+            <p className="caption">
+              {photo.caption || (onCaption ? <span className="muted">No caption</span> : null)}
+            </p>
+            {(onCaption || onDelete) && (
+              <div className="row">
+                {onCaption && (
+                  <button type="button" onClick={() => setEditing(true)}>
+                    {photo.caption ? 'Edit caption' : 'Add caption'}
+                  </button>
+                )}
+                {onDelete && (
+                  <button type="button" className="danger" onClick={() => onDelete(photo)}>
+                    Delete
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>

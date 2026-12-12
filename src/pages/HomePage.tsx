@@ -8,10 +8,10 @@ import { useSpots } from '../spots/useSpots';
 import { MapView } from '../map/MapView';
 import type { LatLng, MapFocus } from '../map/types';
 import type { Space } from '../services/spaceService';
-import { spotTypeLabel } from '../services/spotService';
 import { getCurrentPosition } from '../utils/geolocation';
 import { OpenInMaps } from '../components/OpenInMaps';
 import { SpaceHeader } from '../components/SpaceHeader';
+import { SpotSheet } from '../components/SpotSheet';
 import { InstallBanner } from '../pwa/InstallBanner';
 import { FilterBar } from '../components/FilterBar';
 import { SpotList } from '../components/SpotList';
@@ -142,40 +142,7 @@ function SpaceMap({ space }: { space: Space }) {
       )}
 
       {selected && (
-        <section className="sheet" aria-label={selected.name}>
-          <div className="bar">
-            <h2>
-              <Link className="sheet-title" to={`${base}/spots/${selected.id}`}>
-                {selected.name}
-              </Link>
-            </h2>
-            <button className="link" onClick={() => setSelectedId(null)} aria-label="Close">
-              Close
-            </button>
-          </div>
-          <p className="muted">
-            {spotTypeLabel(selected.type)}
-            {selected.address && ` · ${selected.address}`}
-          </p>
-          {selected.tags.length > 0 && (
-            <div className="chips small">
-              {selected.tags.map((t) => (
-                <span key={t} className="chip">
-                  {t}
-                </span>
-              ))}
-            </div>
-          )}
-          <OpenInMaps
-            position={selected}
-            name={selected.name}
-            googlePlaceId={selected.place?.provider === 'google' ? selected.place.id : undefined}
-          />
-          {/* Full width at the bottom of the card, where either thumb reaches it. */}
-          <Link className="button primary sheet-primary" to={`${base}/spots/${selected.id}`}>
-            View details
-          </Link>
-        </section>
+        <SpotSheet spot={selected} detailsLink={`${base}/spots/${selected.id}`} onClose={() => setSelectedId(null)} />
       )}
 
       {tapPoint && !selected && (

@@ -7,6 +7,7 @@ import { deleteSpaceWithSpots } from '../services/spotService';
 import { CreateSpaceForm } from './CreateSpaceForm';
 import { record } from '../sync/syncStore';
 import { InstallHelp } from '../pwa/InstallBanner';
+import { ShareSettings } from '../components/ShareSettings';
 
 
 export function SpaceSettingsPage() {
@@ -41,7 +42,7 @@ export function SpaceSettingsPage() {
     const result = validateSpaceName(name ?? space.name);
     if (!result.ok) return setError(result.error);
     setError(null);
-    record(renameSpace(db, space.id, result.value), 'the space name');
+    record(renameSpace(db, space, result.value), 'the space name');
     setName(null);
   }
 
@@ -140,6 +141,8 @@ export function SpaceSettingsPage() {
           {error}
         </p>
       )}
+
+      <ShareSettings db={db} space={space} isOwner={isOwner} />
 
       <h2>Another space</h2>
       <CreateSpaceForm onCreated={() => navigate('/')} />

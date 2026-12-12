@@ -7,7 +7,7 @@
 | Build | Vite | |
 | UI | React 19 and TypeScript | |
 | Styling | One plain CSS file with theme variables | No CSS framework, to keep the bundle small. Light and dark themes follow the system setting |
-| Routing | React Router (`BrowserRouter`) | Routes: `/map`, `/list`, spot details, spot editor, space settings |
+| Routing | React Router (`BrowserRouter`) | Routes: `/map`, `/list`, spot details, spot editor, space settings, and the read-only `/shared/<space-id>` view |
 | State | Firestore live listeners and React state | Firestore's local cache is the offline store |
 | Map | Google Maps JavaScript API, loaded at runtime with `@googlemaps/js-api-loader` | Needs a browser key and a billing account. See [decisions.md](decisions.md) #6 and #7 |
 | Search | Places API (New) over REST | |
@@ -82,6 +82,10 @@ Both buttons are always shown. Apple Maps comes first on iPhone and iPad, and Go
 - Apple Maps: `https://maps.apple.com/?ll=<lat>,<lng>&q=<name>`.
 
 These are plain links, so they need no key and work from an installed app.
+
+## Shared view
+
+`/shared/<space-id>` is routed outside the sign-in gate, so it opens without an account. It reads `publicSpaces/<space-id>` for the name, then the space's spots, and shows a read-only map, list and spot pages under `/shared/<space-id>`, `/shared/<space-id>/list` and `/shared/<space-id>/spots/<spot-id>`. It reuses the member components (`SpotDetailView`, `SpotListView`, `SpotSheet`, `PhotoSection`) with their editing controls switched off. The Firestore rules, not the hidden buttons, are what stop viewers from writing.
 
 ## Sign-in
 

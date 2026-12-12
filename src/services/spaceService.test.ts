@@ -5,6 +5,7 @@ import {
   isValidEmail,
   normalizeEmail,
   removeMember,
+  shareUrl,
   validateSpaceName,
 } from './spaceService';
 
@@ -57,5 +58,12 @@ describe('removeMember', () => {
   });
   it('refuses to remove the owner', () => {
     expect(removeMember(['owner@example.com'], 'owner@example.com', 'Owner@example.com').ok).toBe(false);
+  });
+});
+
+describe('shareUrl', () => {
+  it('builds the read-only link from the origin, base path and space ID', () => {
+    expect(shareUrl('abc123', 'https://patina.keg.dev', '/')).toBe('https://patina.keg.dev/shared/abc123');
+    expect(shareUrl('abc123', 'https://example.github.io', '/patina')).toBe('https://example.github.io/patina/shared/abc123');
   });
 });

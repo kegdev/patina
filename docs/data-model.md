@@ -1,11 +1,13 @@
 # Data model
 
-Patina stores everything in three nested Firestore collections. Timestamps are Firestore `Timestamp` values, and emails are stored lowercase.
+Patina stores spaces, spots and photos in three nested Firestore collections, plus the `publicSpaces` records for shared links and the `allowed` allowlist (see [security.md](security.md)). Timestamps are Firestore `Timestamp` values, and emails are stored lowercase.
 
 ```
 spaces/{spaceId}
 spaces/{spaceId}/spots/{spotId}
 spaces/{spaceId}/spots/{spotId}/photos/{photoId}
+publicSpaces/{spaceId}
+allowed/{email}
 ```
 
 ## `spaces/{spaceId}`
@@ -17,6 +19,7 @@ A shared set of spots.
 | `name` | string | 1 to 80 characters, for example "Saturday finds" |
 | `ownerUid` | string | The creator. Only the owner can change members, rename or delete the space |
 | `memberEmails` | string[] | Lowercase Google emails allowed in, including the owner. 1 to 20 |
+| `shared` | boolean | Optional. `true` when link sharing is on. Missing means off |
 | `createdAt`, `updatedAt` | timestamp | Set by the server |
 
 A user finds their spaces with `where('memberEmails', 'array-contains', email)`.
@@ -61,6 +64,15 @@ Indexes: tag filtering uses `array-contains` on `tags`, which needs no composite
 | `createdAt` | timestamp | Set by the server |
 
 A Firestore document is limited to 1 MiB, so one photo per document keeps well under it. At most 12 photos per spot. Deleting a spot deletes its photos in the same batch, which the rules allow without a count change.
+
+## `publicSpaces/{spaceId}`
+
+Exists only while a space is shared by link. It's what a viewer of the link can read about the space, so it holds the name and nothing else. The owner writes it in the same batch that turns sharing on or renames the space, and deletes it when sharing is turned off or the space is deleted.
+
+| Field | Type | Notes |
+|---|---|---|
+| `name` | string | The space's name, kept equal to `spaces/{spaceId}.name` |
+| `updatedAt` | timestamp | Set by the server |
 
 ## Limits
 

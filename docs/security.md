@@ -9,7 +9,19 @@
 - Only the owner can rename the space, change its members or delete it.
 - To add someone, the owner adds their Google email. There are no invite codes, and no email is sent.
 
-Anyone can sign in with Google, but a person who isn't on the allowlist can't read or write anything, and a person who isn't a member of a space can't read anything in it.
+Anyone can sign in with Google, but a person who isn't on the allowlist can't read or write anything, and a person who isn't a member of a space can't read anything in it. The one exception is a space whose owner turns on link sharing.
+
+## Link sharing
+
+The owner can turn on Share with a link in space settings. It's off by default. While it's on:
+
+- Anyone with the link, `https://<your-domain>/shared/<space-id>`, can read the space's spots and photos, signed in or not. They don't need to be on the allowlist, because viewing a shared link needs no account.
+- Nobody outside the members can write anything: no new spots, edits, deletes, photos or captions. Turning sharing on or off, like every other write, still requires an allowlisted owner.
+- The space document stays private, because it holds the member emails. Viewers see the space's name through a separate `publicSpaces/<space-id>` record, which holds only the name.
+- Shared spaces can't be listed or searched for. A viewer needs the exact link. The space ID is a random 20-character Firestore ID.
+- Shared pages send `X-Robots-Tag: noindex` and a robots meta tag, so search engines don't index a link that gets posted somewhere.
+
+Turning sharing off stops the link at once. Turning it back on brings back the same link, because the link is built from the space ID. Every view counts against the Firebase free plan's daily reads, so a link that spreads widely uses up the quota faster.
 
 ## Firestore rules
 
@@ -28,6 +40,11 @@ Spots:
 - The fields are validated: the name is 1 to 120 characters, the type comes from a fixed list, the coordinates are in range, and the rating is a whole number from 1 to 5.
 - Address and notes have length limits, and the place link has its own schema.
 - A spot can have at most 30 tags, with no duplicates.
+
+Link sharing:
+
+- Spots and photos can also be read by anyone while the space's `shared` field is `true`. Spaces made before sharing existed have no `shared` field and stay private.
+- `publicSpaces/<space-id>` can be read by ID while the space is shared, and never listed. Only the owner can write it, in the same batch that turns sharing on or renames the space, and its name must match the space's name. Only the owner can delete it.
 
 Photos:
 

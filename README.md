@@ -20,6 +20,7 @@ Patina is a small web app for keeping track of antique shops, antique malls, fle
 - Browse on a map or in a list. Search by name, address, notes or tag, filter by tag or type, and sort by recent, nearest, rating or name.
 - Open any spot in Google Maps or Apple Maps for directions.
 - Share a space with other people by adding their Google email. Each person signs in with their own account, and only members can read a space.
+- Optionally share a space read-only with a link. Anyone with the link can browse the map, list and spot details without signing in, but can't change anything. It's off by default.
 - Use it offline. Your spots, and the photos of spots you've opened, stay on the device. New spots and edits sync when you're back online, and a badge in the header shows anything still waiting to upload.
 - Light and dark themes follow your system setting.
 

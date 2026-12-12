@@ -7,6 +7,7 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
   type Firestore,
   type Timestamp,
 } from 'firebase/firestore';
@@ -19,6 +20,8 @@ export interface Space {
   name: string;
   ownerUid: string;
   memberEmails: string[];
+  /** Link sharing: anyone with the link can view, read-only. Off when missing. */
+  shared: boolean;
   createdAt: Timestamp | null;
   updatedAt: Timestamp | null;
 }
@@ -80,6 +83,7 @@ export function watchMySpaces(
           name: data.name,
           ownerUid: data.ownerUid,
           memberEmails: data.memberEmails ?? [],
+          shared: data.shared === true,
           createdAt: data.createdAt ?? null,
           updatedAt: data.updatedAt ?? null,
         } satisfies Space;
@@ -111,8 +115,42 @@ export function createSpace(
   return { id: ref.id, done };
 }
 
-export function renameSpace(db: Firestore, spaceId: string, name: string): Promise<void> {
-  return updateDoc(doc(spacesCol(db), spaceId), { name, updatedAt: serverTimestamp() });
+const publicSpaceRef = (db: Firestore, spaceId: string) => doc(db, 'publicSpaces', spaceId);
+
+/** Renames a space. A shared space's public name changes in the same batch. */
+export function renameSpace(db: Firestore, space: Pick<Space, 'id' | 'shared'>, name: string): Promise<void> {
+  const batch = writeBatch(db);
+  batch.update(doc(spacesCol(db), space.id), { name, updatedAt: serverTimestamp() });
+  if (space.shared) batch.set(publicSpaceRef(db, space.id), { name, updatedAt: serverTimestamp() });
+  return batch.commit();
+}
+
+/**
+ * Turns link sharing on or off. On: the space is marked shared and its name is published
+ * in publicSpaces. Off: the public record is deleted, so the link stops working.
+ */
+export function setSharing(db: Firestore, space: Pick<Space, 'id' | 'name'>, shared: boolean): Promise<void> {
+  const batch = writeBatch(db);
+  batch.update(doc(spacesCol(db), space.id), { shared, updatedAt: serverTimestamp() });
+  if (shared) batch.set(publicSpaceRef(db, space.id), { name: space.name, updatedAt: serverTimestamp() });
+  else batch.delete(publicSpaceRef(db, space.id));
+  return batch.commit();
+}
+
+/** The link that opens a shared space read-only. */
+export function shareUrl(spaceId: string, origin = location.origin, base = import.meta.env.BASE_URL): string {
+  return `${origin}${base.replace(/\/?$/, '/')}shared/${spaceId}`;
+}
+
+export type PublicSpace = { status: 'loading' } | { status: 'shared'; name: string } | { status: 'unavailable' };
+
+/** Watches a shared space's public name. 'unavailable' covers both never shared and turned off. */
+export function watchPublicSpace(db: Firestore, spaceId: string, onChange: (space: PublicSpace) => void): () => void {
+  return onSnapshot(
+    publicSpaceRef(db, spaceId),
+    (snap) => onChange(snap.exists() ? { status: 'shared', name: snap.data().name } : { status: 'unavailable' }),
+    () => onChange({ status: 'unavailable' }),
+  );
 }
 
 export function setMembers(db: Firestore, spaceId: string, memberEmails: string[]): Promise<void> {
