@@ -17,6 +17,7 @@ import { FilterBar } from '../components/FilterBar';
 import { SpotList } from '../components/SpotList';
 import { matchesFilter, sortSpots, tagCounts } from '../spots/filters';
 import { useSpotFilters } from '../spots/useSpotFilters';
+import { Logo } from '../components/Logo';
 import { CreateSpaceForm } from './CreateSpaceForm';
 
 export function HomePage() {
@@ -26,7 +27,9 @@ export function HomePage() {
   if (!active) {
     return (
       <main className="screen stack">
-        <h1>Patina</h1>
+        <h1>
+        <Logo />
+      </h1>
         {error && (
           <p className="error" role="alert">
             Could not load your spaces: {error}

@@ -767,3 +767,27 @@ button.result {
   border-color: #5fb3a9;
   color: #10201e;
 }
+
+/* Logo: a map pin with a keyhole next to the wordmark. The font file holds only the letters
+   of "Patina" (about 1.6 KB), so it adds almost nothing to the offline cache. */
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/fraunces-patina.woff2') format('woff2');
+}
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+}
+.logo-pin {
+  height: 1.25em;
+  width: auto;
+}
+.logo-word {
+  font-family: 'Fraunces', Georgia, 'Times New Roman', serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}

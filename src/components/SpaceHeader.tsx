@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { Logo } from './Logo';
 import { setLastView } from '../spots/lastView';
 import { SyncBadge } from '../sync/SyncBadge';
 import { useSpaces } from '../spaces/SpacesContext';
@@ -22,7 +23,9 @@ export function SpaceHeader({ space, view, search, unsynced = 0 }: Props) {
 
   return (
     <header className="map-header">
-      <strong className="brand">Patina</strong>
+      <strong className="brand">
+        <Logo />
+      </strong>
       {spaces.length > 1 ? (
         <select aria-label="Space" value={space.id} onChange={(e) => setActiveId(e.target.value)}>
           {spaces.map((s) => (
