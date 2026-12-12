@@ -104,15 +104,18 @@ On your computer, `npx firebase login` signs you in with your Google account. Gi
 2. Click the gear icon next to Project Overview, then Project settings.
 3. Open the Service accounts tab. Near the bottom, click Manage service account permissions. This opens the Google Cloud console at your Firebase project's Service Accounts page.
 
-   You can also go straight to [Service Accounts](https://console.cloud.google.com/iam-admin/serviceaccounts) in the Google Cloud console. If you do, check that the project picker at the top shows your Firebase project and not the separate Maps project from step 2.
-4. Click Create service account at the top of the page.
-5. Under Service account details, enter a name such as `github-deploy`. The ID fills itself in. Click Create and continue.
-6. Under Grant this service account access to project, open the Select a role list, type `Firebase Hosting Admin` and choose it.
-7. Click Add another role, type `API Keys Viewer` and choose it. Click Continue.
-8. Skip the last section (Grant users access to this service account) and click Done.
-9. You're back on the list of service accounts. Click the email address of the one you just made, which looks like `github-deploy@<project-id>.iam.gserviceaccount.com`.
-10. Open the Keys tab, click Add key, then Create new key.
-11. Choose JSON and click Create. Your browser downloads a file with a name like `<project-id>-a1b2c3d4e5f6.json`.
+   You can also go straight to [Service Accounts](https://console.cloud.google.com/iam-admin/serviceaccounts) in the Google Cloud console.
+4. Before going on, look at the project name at the top of the Google Cloud console. It must be your Firebase project, not the separate Maps project from step 2. The console remembers the last project you used, so it often opens on the Maps project. A service account made in the wrong project can't deploy, and the deploy fails with `Firebase Management API has not been used in project <number>`.
+
+   To be sure, compare project numbers. Your Firebase project's number is the `VITE_FIREBASE_MESSAGING_SENDER_ID` value in your `.env`, and the Cloud console shows the current project's number on its Dashboard, under Project info.
+5. Click Create service account at the top of the page.
+6. Under Service account details, enter a name such as `github-deploy`. The ID fills itself in. Click Create and continue.
+7. Under Grant this service account access to project, open the Select a role list, type `Firebase Hosting Admin` and choose it.
+8. Click Add another role, type `API Keys Viewer` and choose it. Click Continue.
+9. Skip the last section (Grant users access to this service account) and click Done.
+10. You're back on the list of service accounts. Click the email address of the one you just made, which looks like `github-deploy@<project-id>.iam.gserviceaccount.com`.
+11. Open the Keys tab, click Add key, then Create new key.
+12. Choose JSON and click Create. Your browser downloads a file with a name like `<project-id>-a1b2c3d4e5f6.json`.
 
 The file is a password for deploying to your site, so keep it out of the repo and don't share it. Patina's `.gitignore` already blocks common key file names, but the safest place for it is outside the project folder.
 
@@ -180,6 +183,7 @@ Before building, the deploy job checks its settings and names the problem. GitHu
 | Deploy settings missing: `VITE_FIREBASE_PROJECT_ID` (or another `VITE_` name) | That value has no entry, often because the whole `.env` went into one entry | Add each name as its own entry (6.3), and delete any entry that holds the whole file |
 | FIREBASE_SERVICE_ACCOUNT is set but is not a service account JSON key | The secret holds something else, such as the `.env` text | Edit the secret and paste the whole key file from 6.1 |
 | VITE_FIREBASE_PROJECT_ID looks like a whole line or file | The value includes `VITE_FIREBASE_PROJECT_ID=` | Edit the entry so it holds only the project ID |
+| `Firebase Management API has not been used in project <number>`, in the Deploy to Firebase Hosting step | The service account was created in a different Google Cloud project, usually the Maps project from step 2. The number is that project's number | Create the service account again in your Firebase project (6.1, step 4), replace the `FIREBASE_SERVICE_ACCOUNT` secret with the new key, and delete the old service account from the other project |
 | An error that mentions permission, 403 or a role, in the Deploy to Firebase Hosting step | The service account is missing a role | In the Google Cloud console, open IAM, edit the `github-deploy` account and add the role or permission the log names |
 | A failure in the test job | A test or the typecheck failed, so nothing was deployed | Run `npm run typecheck`, `npm test` and `npm run test:rules` locally to see the same failure |
 
