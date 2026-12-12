@@ -44,18 +44,27 @@ jobs:
 
       - name: Check deploy settings
         env:
-          HAS_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
-          PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
-          MAPS_KEY: ${{ vars.VITE_GOOGLE_MAPS_API_KEY }}
+          SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID || secrets.VITE_FIREBASE_PROJECT_ID }}
+          MAPS_KEY: ${{ vars.VITE_GOOGLE_MAPS_API_KEY || secrets.VITE_GOOGLE_MAPS_API_KEY }}
         run: |
+          # Each value can be a repository variable or a secret, one entry per name.
+          # GitHub masks secret values in the log, so these checks never print them.
           missing=""
-          [ "$HAS_SERVICE_ACCOUNT" = "true" ] || missing="$missing secret:FIREBASE_SERVICE_ACCOUNT"
-          [ -n "$PROJECT_ID" ] || missing="$missing variable:VITE_FIREBASE_PROJECT_ID"
-          [ -n "$MAPS_KEY" ] || missing="$missing variable:VITE_GOOGLE_MAPS_API_KEY"
+          [ -n "$SERVICE_ACCOUNT" ] || missing="$missing FIREBASE_SERVICE_ACCOUNT(secret)"
+          [ -n "$PROJECT_ID" ] || missing="$missing VITE_FIREBASE_PROJECT_ID"
+          [ -n "$MAPS_KEY" ] || missing="$missing VITE_GOOGLE_MAPS_API_KEY"
           if [ -n "$missing" ]; then
-            echo "::error::Deploy settings missing:$missing. See docs/setup.md, step 6."
+            echo "::error::Deploy settings missing:$missing. Add each as its own repository variable or secret, with just the value (no NAME=). See docs/setup.md, step 6."
             exit 1
           fi
+          if ! printf '%s' "$SERVICE_ACCOUNT" | grep -q '"type": *"service_account"'; then
+            echo "::error::FIREBASE_SERVICE_ACCOUNT is set but is not a service account JSON key. Paste the whole downloaded key file, starting with {. See docs/setup.md, step 6."
+            exit 1
+          fi
+          case "$PROJECT_ID" in
+            *=*|*' '*) echo "::error::VITE_FIREBASE_PROJECT_ID looks like a whole line or file. Use just the project ID, without NAME=."; exit 1 ;;
+          esac
 
       - uses: actions/setup-node@v4
         with:
@@ -66,18 +75,18 @@ jobs:
       - name: Build
         run: npm run build
         env:
-          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
-          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
-          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
-          VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET }}
-          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID }}
-          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
-          VITE_GOOGLE_MAPS_API_KEY: ${{ vars.VITE_GOOGLE_MAPS_API_KEY }}
-          VITE_GOOGLE_MAPS_MAP_ID: ${{ vars.VITE_GOOGLE_MAPS_MAP_ID }}
+          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY || secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN || secrets.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID || secrets.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET || secrets.VITE_FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID || secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID || secrets.VITE_FIREBASE_APP_ID }}
+          VITE_GOOGLE_MAPS_API_KEY: ${{ vars.VITE_GOOGLE_MAPS_API_KEY || secrets.VITE_GOOGLE_MAPS_API_KEY }}
+          VITE_GOOGLE_MAPS_MAP_ID: ${{ vars.VITE_GOOGLE_MAPS_MAP_ID || secrets.VITE_GOOGLE_MAPS_MAP_ID }}
 
       - name: Deploy to Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          projectId: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          projectId: ${{ vars.VITE_FIREBASE_PROJECT_ID || secrets.VITE_FIREBASE_PROJECT_ID }}
           channelId: live

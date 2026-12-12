@@ -100,9 +100,9 @@ In your GitHub repository, open Settings > Secrets and variables > Actions:
 
 1. Under Secrets, add `FIREBASE_SERVICE_ACCOUNT` and paste the whole contents of the key file.
 2. Delete the key file from your computer. GitHub keeps the only copy you need.
-3. Under Variables, add the same values as your `.env`: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`, `VITE_GOOGLE_MAPS_API_KEY`, and optionally `VITE_GOOGLE_MAPS_MAP_ID`.
+3. Add each value from your `.env` as its own entry: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`, `VITE_GOOGLE_MAPS_API_KEY`, and optionally `VITE_GOOGLE_MAPS_MAP_ID`. The name goes in the Name box and only the value goes in the Value box, without `NAME=`. Pasting the whole `.env` into one entry doesn't work.
 
-These config values are variables rather than secrets because they are visible in the built app anyway. The rules and the key restrictions protect your data. The workflow doesn't deploy Firestore rules. Run `npm run rules:deploy` yourself when they change.
+Variables or Secrets both work for these. Variables are enough, because the values are visible in the built app anyway. The rules and the key restrictions protect your data. The workflow doesn't deploy Firestore rules. Run `npm run rules:deploy` yourself when they change.
 
 Pushes that change only `docs/` or Markdown files skip the deploy.
 
