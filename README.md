@@ -57,7 +57,7 @@ npm run dev
 | `npm run rules:deploy` | Deploy `firestore.rules` to your Firebase project |
 | `npm run deploy` | Build and deploy to your Firebase Hosting site |
 
-Pushes to `main` also run the tests and deploy through GitHub Actions, once the repository is set up for it ([setup.md](docs/setup.md), step 6).
+Pushes to `main` also run the tests and deploy through GitHub Actions, once the repository is set up for it ([setup.md](docs/setup.md), step 6). In GitHub, each `.env` value goes in its own secret or variable, not the whole file in one.
 
 ## Project layout
 

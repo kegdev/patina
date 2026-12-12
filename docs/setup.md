@@ -96,13 +96,42 @@ Create a service account that can deploy Hosting and nothing else:
 3. Grant it the Firebase Hosting Admin and API Keys Viewer roles, then click Done. If a deploy later fails with a permission error, the workflow log names the missing permission.
 4. Open the new account, go to Keys, and click Add key > Create new key > JSON. A key file downloads.
 
-In your GitHub repository, open Settings > Secrets and variables > Actions:
+In your GitHub repository, open Settings > Secrets and variables > Actions.
 
-1. Under Secrets, add `FIREBASE_SERVICE_ACCOUNT` and paste the whole contents of the key file.
+Add the deploy key:
+
+1. Under Secrets, click New repository secret. Name it `FIREBASE_SERVICE_ACCOUNT` and paste the whole contents of the key file, starting with `{`.
 2. Delete the key file from your computer. GitHub keeps the only copy you need.
-3. Add each value from your `.env` as its own entry: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`, `VITE_GOOGLE_MAPS_API_KEY`, and optionally `VITE_GOOGLE_MAPS_MAP_ID`. The name goes in the Name box and only the value goes in the Value box, without `NAME=`. Pasting the whole `.env` into one entry doesn't work.
 
-Variables or Secrets both work for these. Variables are enough, because the values are visible in the built app anyway. The rules and the key restrictions protect your data. The workflow doesn't deploy Firestore rules. Run `npm run rules:deploy` yourself when they change.
+Then add your config values. GitHub stores one value per entry, so each line of your `.env` becomes its own secret or variable. Pasting the whole `.env` into one entry doesn't work, and the deploy stops with "Deploy settings missing".
+
+For each line of `.env`, click New repository secret (or New repository variable on the Variables tab) and enter:
+
+- Name: the part before `=`, for example `VITE_FIREBASE_PROJECT_ID`.
+- Secret or Value: only the part after `=`, for example `my-project-1234`. Leave out the name, the `=` and any quotes.
+
+| Name | Required |
+|---|---|
+| `VITE_FIREBASE_API_KEY` | Yes |
+| `VITE_FIREBASE_AUTH_DOMAIN` | Yes |
+| `VITE_FIREBASE_PROJECT_ID` | Yes |
+| `VITE_FIREBASE_STORAGE_BUCKET` | Yes |
+| `VITE_FIREBASE_MESSAGING_SENDER_ID` | Yes |
+| `VITE_FIREBASE_APP_ID` | Yes |
+| `VITE_GOOGLE_MAPS_API_KEY` | Yes |
+| `VITE_GOOGLE_MAPS_MAP_ID` | No |
+
+When you're done, the list has one row per name, plus `FIREBASE_SERVICE_ACCOUNT`:
+
+![GitHub's Repository secrets list with one entry per VITE_ name](screenshots/github-secrets.png)
+
+Extra entries, such as a `VITE_FIREBASE_MEASUREMENT_ID` copied from the Firebase console, do no harm. Patina doesn't use them.
+
+Secrets and Variables both work for the config values. The workflow reads a variable first and falls back to a secret with the same name. These values end up visible in the built app anyway. Your data is protected by the Firestore rules and the Google key's restrictions.
+
+Before building, the deploy job checks its settings and names any problem: a missing value, a value pasted as a whole `NAME=value` line, or a `FIREBASE_SERVICE_ACCOUNT` that isn't a JSON key. GitHub masks secret values in the log, so the check never prints them.
+
+The workflow doesn't deploy Firestore rules. Run `npm run rules:deploy` yourself when they change.
 
 Pushes that change only `docs/` or Markdown files skip the deploy.
 
