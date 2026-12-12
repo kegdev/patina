@@ -87,28 +87,59 @@ Anyone with the URL can load the app itself, but the Firestore rules limit every
 
 ## 6. Deploy from GitHub (optional)
 
-`.github/workflows/deploy.yml` runs the typecheck, unit tests and rules tests on every push and pull request. On a push to `main` it then builds and deploys to Firebase Hosting. It needs a deploy credential and your config values.
+With this set up, every push to `main` tests the app and deploys it to Firebase Hosting, so you no longer run `npm run deploy` yourself. The workflow is in `.github/workflows/deploy.yml`. It runs the typecheck, unit tests and rules tests on every push and pull request. When a push to `main` passes, it builds the app and uploads it.
 
-Create a service account that can deploy Hosting and nothing else:
+GitHub needs two kinds of settings for this, and they come from different places:
 
-1. In the [Google Cloud console](https://console.cloud.google.com), select your Firebase project and open IAM & Admin > Service Accounts.
-2. Click Create service account and name it, for example `github-deploy`.
-3. Grant it the Firebase Hosting Admin and API Keys Viewer roles, then click Done. If a deploy later fails with a permission error, the workflow log names the missing permission.
-4. Open the new account, go to Keys, and click Add key > Create new key > JSON. A key file downloads.
+| Setting | What it's for | Where it comes from |
+|---|---|---|
+| Your config values (`VITE_...`) | Tell the app which Firebase project and Maps key to use. They are built into the app | Your `.env` file, one line at a time |
+| `FIREBASE_SERVICE_ACCOUNT` | Lets GitHub sign in to Firebase and upload the built app. Think of it as GitHub's own login | A key file you create in the Google Cloud console (6.1 below) |
 
-In your GitHub repository, open Settings > Secrets and variables > Actions.
+On your computer, `npx firebase login` signs you in with your Google account. GitHub's servers can't use your account, so they get their own: a service account, which is a Google account for a program instead of a person. You give it permission to deploy Hosting and nothing else, then hand GitHub its key.
 
-Add the deploy key:
+### 6.1 Create the service account and its key
 
-1. Under Secrets, click New repository secret. Name it `FIREBASE_SERVICE_ACCOUNT` and paste the whole contents of the key file, starting with `{`.
-2. Delete the key file from your computer. GitHub keeps the only copy you need.
+1. Open the [Firebase console](https://console.firebase.google.com) and select your project.
+2. Click the gear icon next to Project Overview, then Project settings.
+3. Open the Service accounts tab. Near the bottom, click Manage service account permissions. This opens the Google Cloud console at your Firebase project's Service Accounts page.
 
-Then add your config values. GitHub stores one value per entry, so each line of your `.env` becomes its own secret or variable. Pasting the whole `.env` into one entry doesn't work, and the deploy stops with "Deploy settings missing".
+   You can also go straight to [Service Accounts](https://console.cloud.google.com/iam-admin/serviceaccounts) in the Google Cloud console. If you do, check that the project picker at the top shows your Firebase project and not the separate Maps project from step 2.
+4. Click Create service account at the top of the page.
+5. Under Service account details, enter a name such as `github-deploy`. The ID fills itself in. Click Create and continue.
+6. Under Grant this service account access to project, open the Select a role list, type `Firebase Hosting Admin` and choose it.
+7. Click Add another role, type `API Keys Viewer` and choose it. Click Continue.
+8. Skip the last section (Grant users access to this service account) and click Done.
+9. You're back on the list of service accounts. Click the email address of the one you just made, which looks like `github-deploy@<project-id>.iam.gserviceaccount.com`.
+10. Open the Keys tab, click Add key, then Create new key.
+11. Choose JSON and click Create. Your browser downloads a file with a name like `<project-id>-a1b2c3d4e5f6.json`.
 
-For each line of `.env`, click New repository secret (or New repository variable on the Variables tab) and enter:
+The file is a password for deploying to your site, so keep it out of the repo and don't share it. Patina's `.gitignore` already blocks common key file names, but the safest place for it is outside the project folder.
 
-- Name: the part before `=`, for example `VITE_FIREBASE_PROJECT_ID`.
-- Secret or Value: only the part after `=`, for example `my-project-1234`. Leave out the name, the `=` and any quotes.
+If Create new key is greyed out or shows an error about an organization policy, your Google account belongs to an organization that blocks service account keys. Personal Google accounts don't have this restriction.
+
+### 6.2 Add the key to GitHub
+
+1. Open the downloaded `.json` file in a text editor such as Notepad. It starts with `{` and contains `"type": "service_account"`.
+2. Select everything in the file and copy it.
+3. In your GitHub repository, click Settings (the tab at the top, not your account settings).
+4. In the left sidebar, open Secrets and variables, then click Actions.
+5. On the Secrets tab, click New repository secret.
+6. In Name, enter `FIREBASE_SERVICE_ACCOUNT`, exactly as written.
+7. In Secret, paste the whole file, from the first `{` to the last `}`.
+8. Click Add secret.
+9. Delete the `.json` file from your computer, and empty the Recycle Bin or Trash. GitHub now holds the only copy you need. If you lose it, create a new key in 6.1 and delete the old one from the Keys tab.
+
+### 6.3 Add your config values to GitHub
+
+GitHub stores one value per entry, so each line of your `.env` becomes its own secret. Pasting the whole `.env` into one entry doesn't work, and the deploy stops with "Deploy settings missing".
+
+On the same Secrets tab, repeat this for each name in the table below:
+
+1. Click New repository secret.
+2. In Name, enter the part of the line before `=`, for example `VITE_FIREBASE_PROJECT_ID`.
+3. In Secret, enter only the part after `=`, for example `my-project-1234`. Leave out the name, the `=` and any quotes.
+4. Click Add secret.
 
 | Name | Required |
 |---|---|
@@ -121,19 +152,36 @@ For each line of `.env`, click New repository secret (or New repository variable
 | `VITE_GOOGLE_MAPS_API_KEY` | Yes |
 | `VITE_GOOGLE_MAPS_MAP_ID` | No |
 
-When you're done, the list has one row per name, plus `FIREBASE_SERVICE_ACCOUNT`:
+The config values can go on the Variables tab instead, using New repository variable. The workflow checks Variables first, then Secrets. `FIREBASE_SERVICE_ACCOUNT` must be a secret, because anyone with access to the repository can read variables.
 
-![GitHub's Repository secrets list with one entry per VITE_ name](screenshots/github-secrets.png)
+When you're done, the Secrets tab looks like this, with `FIREBASE_SERVICE_ACCOUNT` and one row for each config value:
 
-Extra entries, such as a `VITE_FIREBASE_MEASUREMENT_ID` copied from the Firebase console, do no harm. Patina doesn't use them.
+![GitHub's Repository secrets list with FIREBASE_SERVICE_ACCOUNT and one entry per VITE_ name](screenshots/github-secrets.png)
 
-Secrets and Variables both work for the config values. The workflow reads a variable first and falls back to a secret with the same name. These values end up visible in the built app anyway. Your data is protected by the Firestore rules and the Google key's restrictions.
+Extra entries, such as `VITE_FIREBASE_MEASUREMENT_ID` copied from the Firebase console, do no harm. Patina doesn't use them.
 
-Before building, the deploy job checks its settings and names any problem: a missing value, a value pasted as a whole `NAME=value` line, or a `FIREBASE_SERVICE_ACCOUNT` that isn't a JSON key. GitHub masks secret values in the log, so the check never prints them.
+### 6.4 Run it
 
-The workflow doesn't deploy Firestore rules. Run `npm run rules:deploy` yourself when they change.
+1. In your repository, open the Actions tab and click Test and deploy in the left sidebar.
+2. Click Run workflow, keep the `main` branch selected, and click the green Run workflow button.
+3. Click the new run to follow it. The test job runs first, then deploy. When both show a green check, open `https://<project-id>.web.app` to see the new version.
 
-Pushes that change only `docs/` or Markdown files skip the deploy.
+After this, pushes to `main` deploy on their own. Pushes that change only `docs/` or Markdown files run no deploy.
+
+The workflow never deploys Firestore rules. When you change `firestore.rules`, run `npm run rules:deploy` yourself.
+
+### 6.5 If the deploy fails
+
+Before building, the deploy job checks its settings and names the problem. GitHub masks secret values in the log, so the check never prints them.
+
+| Message in the log | Cause | Fix |
+|---|---|---|
+| Deploy settings missing: `FIREBASE_SERVICE_ACCOUNT(secret)` | The key isn't on the Secrets tab, or the name is different, or it was added as a variable | Add it as a repository secret named exactly `FIREBASE_SERVICE_ACCOUNT` (6.2) |
+| Deploy settings missing: `VITE_FIREBASE_PROJECT_ID` (or another `VITE_` name) | That value has no entry, often because the whole `.env` went into one entry | Add each name as its own entry (6.3), and delete any entry that holds the whole file |
+| FIREBASE_SERVICE_ACCOUNT is set but is not a service account JSON key | The secret holds something else, such as the `.env` text | Edit the secret and paste the whole key file from 6.1 |
+| VITE_FIREBASE_PROJECT_ID looks like a whole line or file | The value includes `VITE_FIREBASE_PROJECT_ID=` | Edit the entry so it holds only the project ID |
+| An error that mentions permission, 403 or a role, in the Deploy to Firebase Hosting step | The service account is missing a role | In the Google Cloud console, open IAM, edit the `github-deploy` account and add the role or permission the log names |
+| A failure in the test job | A test or the typecheck failed, so nothing was deployed | Run `npm run typecheck`, `npm test` and `npm run test:rules` locally to see the same failure |
 
 ## 7. First use
 
