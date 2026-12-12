@@ -1,4 +1,9 @@
-# Patina
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
+    <img src="docs/logo.svg" alt="Patina" width="280">
+  </picture>
+</h1>
 
 Patina is a small web app for keeping track of antique shops, antique malls, flea markets, thrift stores, estate sales and yard sales. You save spots on a map, add notes, tags, a rating and photos, and share them with the people you go antiquing with. It runs in the browser, installs to a phone's home screen, and keeps working when you lose signal in the back of a barn.
 
