@@ -74,7 +74,7 @@ To test the rules against the local emulator, run `npm run test:rules`. It needs
 
 Firebase Hosting is free on the Spark plan and serves the app over HTTPS. A phone needs HTTPS for GPS.
 
-1. Add `https://<project-id>.web.app/*` to the Google key's website restrictions. Firebase Authentication already authorizes that domain.
+1. Add `https://<project-id>.web.app/*` to the Google key's website restrictions, using the steps in [Adding a domain to the Maps key](#adding-a-domain-to-the-maps-key). Firebase Authentication already authorizes that domain.
 2. Run `npm run deploy`. It builds with your `.env` and deploys `dist/` to `https://<project-id>.web.app`.
 
 Anyone with the URL can load the app itself, but the Firestore rules limit every space's data to its members.
@@ -83,7 +83,20 @@ Anyone with the URL can load the app itself, but the Firestore rules limit every
 
 1. In the Firebase console, open Hosting and click Add custom domain. Follow its steps to add the DNS records it gives you at your domain's DNS provider.
 2. Add the domain under Authentication > Settings > Authorized domains.
-3. Add `https://<your-domain>/*` to the Google key's website restrictions.
+3. Add `https://<your-domain>/*` to the Google key's website restrictions, using the steps below.
+
+### Adding a domain to the Maps key
+
+The Maps key only works on the websites listed in its restrictions. Each address you open the app from needs its own entry, or the map fails with `RefererNotAllowedMapError`. The key lives in your Maps project from step 2, not in the Firebase project.
+
+1. Open [Credentials](https://console.cloud.google.com/apis/credentials) in the Google Cloud console.
+2. Check the project name at the top of the page. It must be your Maps project. If it isn't, click it and switch.
+3. Under API keys, click the name of your Maps key. It's the key whose value is `VITE_GOOGLE_MAPS_API_KEY` in your `.env`.
+4. Under Application restrictions, Websites is selected, and Website restrictions lists the addresses already allowed, such as `http://localhost:5173/*`.
+5. Click Add, enter the new address with `/*` at the end, for example `https://patina.example.com/*`, and click Done.
+6. Click Save at the bottom of the page. The change can take up to 5 minutes to apply.
+
+Leave the existing entries in place. Removing `http://localhost:5173/*` breaks the map on your own computer.
 
 ## 6. Deploy from GitHub (optional)
 
