@@ -3,12 +3,13 @@
 ## Sharing model
 
 - People sign in with Google through Firebase Authentication.
+- Only emails on the allowlist can use the app. The allowlist is a set of documents at `allowed/<lowercase email>` in Firestore. You add them by hand in the Firebase console, and the rules don't let any client read or write them.
 - All data belongs to a space. A space has an owner and a list of member emails.
 - A signed-in user whose verified email is on that list can read and write the space's spots and photos.
 - Only the owner can rename the space, change its members or delete it.
 - To add someone, the owner adds their Google email. There are no invite codes, and no email is sent.
 
-Anyone can sign in with Google, but a person who isn't a member of a space can't read anything in it.
+Anyone can sign in with Google, but a person who isn't on the allowlist can't read or write anything, and a person who isn't a member of a space can't read anything in it.
 
 ## Firestore rules
 

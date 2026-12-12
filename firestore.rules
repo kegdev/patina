@@ -2,7 +2,10 @@ rules_version = '2';
 
 // Patina access model (see docs/security.md):
 // - Data belongs to a space. A space lists member emails (lowercase).
-// - Any signed-in user with a verified email in memberEmails can read and write the
+// - Only people on the allowlist can use the app at all. An allowlist entry is a document
+//   at allowed/<lowercase email>, added by hand in the Firebase console. Clients can't read
+//   or write that collection.
+// - Any allowlisted user with a verified email in memberEmails can read and write the
 //   space's spots and photos.
 // - Only the owner can rename the space, change members or delete it.
 service cloud.firestore {
@@ -11,7 +14,8 @@ service cloud.firestore {
     function signedIn() {
       return request.auth != null
         && request.auth.token.email is string
-        && request.auth.token.email_verified == true;
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/allowed/$(request.auth.token.email.lower()));
     }
 
     function email() {

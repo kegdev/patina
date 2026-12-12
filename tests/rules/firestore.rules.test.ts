@@ -65,8 +65,59 @@ beforeAll(async () => {
   });
 });
 afterAll(() => env.cleanup());
-beforeEach(() => env.clearFirestore());
+/** Adds each user to the allowlist (allowed/<lowercase email>), bypassing rules. */
+async function allow(...users: { email: string }[]) {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore() as unknown as Firestore;
+    for (const u of users) await setDoc(doc(db, 'allowed', u.email.toLowerCase()), {});
+  });
+}
+beforeEach(async () => {
+  await env.clearFirestore();
+  // Everything below tests membership, so these three start on the allowlist.
+  // The allowlist itself is tested in its own block.
+  await allow(OWNER, MEMBER, OUTSIDER);
+});
 
+describe('the allowlist', () => {
+  const STRANGER = { uid: 'stranger', email: 'stranger@example.com' };
+  it('lets an allowlisted user create a space', async () => {
+    await assertSucceeds(setDoc(doc(as(OWNER), 'spaces/s1'), newSpace()));
+  });
+  it('blocks a signed-in user who is not allowlisted from creating a space', async () => {
+    await assertFails(
+      setDoc(doc(as(STRANGER), 'spaces/s1'), newSpace(STRANGER.uid, [STRANGER.email])),
+    );
+  });
+  it('blocks a non-allowlisted user even if a space lists their email', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore() as unknown as Firestore;
+      await setDoc(doc(db, 'spaces/s1'), {
+        name: 'Our finds',
+        ownerUid: OWNER.uid,
+        memberEmails: [OWNER.email, STRANGER.email],
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+      await setDoc(doc(db, 'spaces/s1/spots/p1'), { name: 'Barn', createdBy: OWNER.uid });
+    });
+    await assertFails(getDoc(doc(as(STRANGER), 'spaces/s1')));
+    await assertFails(getDoc(doc(as(STRANGER), 'spaces/s1/spots/p1')));
+    await assertFails(
+      getDocs(query(collection(as(STRANGER), 'spaces'), where('memberEmails', 'array-contains', STRANGER.email))),
+    );
+  });
+  it('matches the allowlist ignoring the case of the sign-in email', async () => {
+    await assertSucceeds(
+      setDoc(doc(as({ uid: OWNER.uid, email: 'Owner@Example.com' }), 'spaces/s1'), newSpace()),
+    );
+  });
+  it('does not let clients read or write the allowlist', async () => {
+    await assertFails(getDoc(doc(as(OWNER), 'allowed', OWNER.email)));
+    await assertFails(setDoc(doc(as(STRANGER), 'allowed', STRANGER.email), {}));
+    await assertFails(setDoc(doc(as(OWNER), 'allowed', 'someone@example.com'), {}));
+  });
+});
 describe('creating a space', () => {
   it('allows a signed-in user to create a space they own and belong to', async () => {
     await assertSucceeds(setDoc(doc(as(OWNER), 'spaces/a'), newSpace()));

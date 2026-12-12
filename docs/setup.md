@@ -56,6 +56,11 @@ VITE_GOOGLE_MAPS_MAP_ID=    # optional
 
 `.env` is ignored by git, so your values stay on your machine.
 
+Choose who can use the app before you deploy the rules. The rules only let people on an allowlist read or write anything, and with an empty allowlist nobody can. In the Firebase console, open Firestore Database, then Start collection:
+1. Collection ID: `allowed`.
+2. Document ID: your Google email in lowercase, for example `you@gmail.com`. Leave the fields empty, or add a throwaway one if the console insists on one.
+3. Add a document the same way for each other person.
+The app can't create or change these documents, so the allowlist can only be edited in the console.
 Deploy the Firestore rules with the Firebase CLI, which is installed as a dev dependency:
 
 ```sh
