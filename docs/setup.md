@@ -111,7 +111,7 @@ On your computer, `npx firebase login` signs you in with your Google account. Gi
 5. Click Create service account at the top of the page.
 6. Under Service account details, enter a name such as `github-deploy`. The ID fills itself in. Click Create and continue.
 7. Under Grant this service account access to project, open the Select a role list, type `Firebase Hosting Admin` and choose it.
-8. Click Add another role, type `API Keys Viewer` and choose it. Click Continue.
+8. Click Add another role, type `API Keys Viewer` and choose it. Click Continue. These two roles are all the deploy needs.
 9. Skip the last section (Grant users access to this service account) and click Done.
 10. You're back on the list of service accounts. Click the email address of the one you just made, which looks like `github-deploy@<project-id>.iam.gserviceaccount.com`.
 11. Open the Keys tab, click Add key, then Create new key.
