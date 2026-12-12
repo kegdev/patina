@@ -75,7 +75,7 @@ To test the rules against the local emulator, run `npm run test:rules`. It needs
 Firebase Hosting is free on the Spark plan and serves the app over HTTPS. A phone needs HTTPS for GPS.
 
 1. Add `https://<project-id>.web.app/*` to the Google key's website restrictions. Firebase Authentication already authorizes that domain.
-2. Run `npm run deploy:preview`. It builds with your `.env` and deploys `dist/` to `https://<project-id>.web.app`.
+2. Run `npm run deploy`. It builds with your `.env` and deploys `dist/` to `https://<project-id>.web.app`.
 
 Anyone with the URL can load the app itself, but the Firestore rules limit every space's data to its members.
 
@@ -85,7 +85,28 @@ Anyone with the URL can load the app itself, but the Firestore rules limit every
 2. Add the domain under Authentication > Settings > Authorized domains.
 3. Add `https://<your-domain>/*` to the Google key's website restrictions.
 
-## 6. First use
+## 6. Deploy from GitHub (optional)
+
+`.github/workflows/deploy.yml` runs the typecheck, unit tests and rules tests on every push and pull request. On a push to `main` it then builds and deploys to Firebase Hosting. It needs a deploy credential and your config values.
+
+Create a service account that can deploy Hosting and nothing else:
+
+1. In the [Google Cloud console](https://console.cloud.google.com), select your Firebase project and open IAM & Admin > Service Accounts.
+2. Click Create service account and name it, for example `github-deploy`.
+3. Grant it the Firebase Hosting Admin and API Keys Viewer roles, then click Done. If a deploy later fails with a permission error, the workflow log names the missing permission.
+4. Open the new account, go to Keys, and click Add key > Create new key > JSON. A key file downloads.
+
+In your GitHub repository, open Settings > Secrets and variables > Actions:
+
+1. Under Secrets, add `FIREBASE_SERVICE_ACCOUNT` and paste the whole contents of the key file.
+2. Delete the key file from your computer. GitHub keeps the only copy you need.
+3. Under Variables, add the same values as your `.env`: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`, `VITE_GOOGLE_MAPS_API_KEY`, and optionally `VITE_GOOGLE_MAPS_MAP_ID`.
+
+These config values are variables rather than secrets because they are visible in the built app anyway. The rules and the key restrictions protect your data. The workflow doesn't deploy Firestore rules. Run `npm run rules:deploy` yourself when they change.
+
+Pushes that change only `docs/` or Markdown files skip the deploy.
+
+## 7. First use
 
 1. Sign in with Google.
 2. Create a space.

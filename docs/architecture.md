@@ -89,4 +89,6 @@ Firebase Authentication with the Google provider. Sign-in opens a popup, with a 
 
 ## Hosting
 
-The app is a static build served by Firebase Hosting (`firebase.json`). Every path rewrites to `index.html`. Hashed files in `/assets` are cached for a year, and everything else is sent with `no-cache` so a deploy shows up on the next load. `npm run deploy:preview` builds and deploys.
+The app is a static build served by Firebase Hosting (`firebase.json`). Every path rewrites to `index.html`. Hashed files in `/assets` are cached for a year, and everything else is sent with `no-cache` so a deploy shows up on the next load.
+
+`npm run deploy` builds and deploys from your machine. The GitHub Actions workflow (`.github/workflows/deploy.yml`) runs the tests on every push and pull request, and deploys when `main` changes (see [setup.md](setup.md), step 6). Firestore rules are deployed by hand with `npm run rules:deploy`.

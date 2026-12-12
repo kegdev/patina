@@ -13,7 +13,7 @@
                     "typecheck":  "tsc",
                     "test:rules":  "firebase emulators:exec --only firestore --project demo-patina \"vitest run --config vitest.rules.config.ts\"",
                     "rules:deploy":  "firebase deploy --only firestore:rules,firestore:indexes",
-                    "deploy:preview":  "npm run build \u0026\u0026 firebase deploy --only hosting"
+                    "deploy":  "npm run build \u0026\u0026 firebase deploy --only hosting"
                 },
     "dependencies":  {
                          "@googlemaps/js-api-loader":  "^2.1.3",

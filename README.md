@@ -2,6 +2,12 @@
 
 Patina is a small web app for keeping track of antique shops, antique malls, flea markets, thrift stores, estate sales and yard sales. You save spots on a map, add notes, tags, a rating and photos, and share them with the people you go antiquing with. It runs in the browser, installs to a phone's home screen, and keeps working when you lose signal in the back of a barn.
 
+<p align="center">
+  <img src="docs/screenshots/map.png" alt="Map of saved antique spots across Alabama" width="250">
+  <img src="docs/screenshots/list.png" alt="List of spots sorted by rating, with type and sort filters" width="250">
+  <img src="docs/screenshots/spot.png" alt="A spot's page with Google and Apple Maps buttons, a map, notes and a photo" width="250">
+</p>
+
 ## Features
 
 - Save a spot from your GPS position, by tapping the map, by tapping a business on the Google map, or by searching Google Places. Picking a place fills in its name and address.
@@ -49,7 +55,9 @@ npm run dev
 | `npm test` | Run the unit and component tests |
 | `npm run test:rules` | Run the Firestore rules tests in the emulator (needs Java) |
 | `npm run rules:deploy` | Deploy `firestore.rules` to your Firebase project |
-| `npm run deploy:preview` | Build and deploy to your Firebase Hosting site |
+| `npm run deploy` | Build and deploy to your Firebase Hosting site |
+
+Pushes to `main` also run the tests and deploy through GitHub Actions, once the repository is set up for it ([setup.md](docs/setup.md), step 6).
 
 ## Project layout
 
